@@ -49,7 +49,9 @@ onMounted(async () => {
   mobileQuery.addEventListener('change', onMediaChange)
   try {
     isLoading.value = true
-    const { data, error } = await supabase.from('certifications').select('*')
+    const { data, error } = await supabase.from('certifications')
+      .select('*')
+      .order('created_at', { ascending: false })
     if (error) throw error
     certificates.value = data || []
   } catch (error) {
