@@ -1,283 +1,507 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue';
-import * as THREE from 'three';
+import { ref, computed, onMounted } from 'vue'
+import { supabase } from '../supabase'
 
-// State untuk mengontrol animasi saat mounted
-const showProfile = ref(false);
+const showProfile = ref(false)
+const counts = ref({
+  projects: '10+',
+  skills: '15+',
+  certs: '8+'
+})
 
-// Referensi untuk canvas Three.js
-const threeCanvas = ref(null);
-let renderer, scene, camera, animationId;
-
-// Data Social Media
 const socialLinks = [
-    { name: 'Instagram', icon: '/logos/ig.png', url: 'https://instagram.com/rafi.febrian.suprapto' },
-    { name: 'WhatsApp', icon: '/logos/wa.png', url: 'https://wa.me/62895383151668' },
-    { name: 'LinkedIn', icon: '/logos/linkedin.png', url: 'https://www.linkedin.com/in/rafi-febrian-suprapto-8a9a42312' }
-];
+  {
+    name: 'Instagram',
+    icon: '/logos/ig.png',
+    url: 'https://instagram.com/rafi.febrian.suprapto'
+  },
+  {
+    name: 'WhatsApp',
+    icon: '/logos/wa.png',
+    url: 'https://wa.me/62895383151668'
+  },
+  {
+    name: 'LinkedIn',
+    icon: '/logos/linkedin.png',
+    url: 'https://www.linkedin.com/in/rafi-febrian-suprapto-8a9a42312'
+  }
+]
 
-// Fungsi untuk inisialisasi Three.js
-const initThreeJS = () => {
-    // 1. Buat Scene
-    scene = new THREE.Scene();
+const stats = computed(() => [
+  { value: counts.value.projects, label: 'Projects Delivered' },
+  { value: counts.value.skills, label: 'Technologies' },
+  { value: counts.value.certs, label: 'Certifications' },
+  { value: '3', label: 'Domains · Web · Mobile · AI' }
+])
 
-    // 2. Setup Kamera
-    camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-    camera.position.z = 20; // Mundurkan kamera agar objek terlihat utuh
+const splitStat = (v) => {
+  const m = String(v).match(/^(\d+)(.*)$/)
+  return m ? { num: m[1], suffix: m[2] } : { num: v, suffix: '' }
+}
 
-    // 3. Setup Renderer
-    // alpha: true membuat background canvas transparan agar gradien CSS tetap terlihat
-    renderer = new THREE.WebGLRenderer({ canvas: threeCanvas.value, alpha: true, antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
+const scrollToSection = (id) => {
+  const el = document.getElementById(id)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth' })
+  }
+}
 
-    // 4. Buat Objek 3D (TorusKnot - Bentuk cincin rumit yang futuristik)
-    const geometry = new THREE.TorusKnotGeometry(10, 3, 100, 16);
-    // Wireframe diaktifkan agar terlihat seperti jaring-jaring hologram
-    const material = new THREE.MeshBasicMaterial({
-        color: 0x3795BD,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.3
-    });
-    const torusKnot = new THREE.Mesh(geometry, material);
-    scene.add(torusKnot);
-
-    // 5. Animasi Loop
-    const animate = () => {
-        animationId = requestAnimationFrame(animate);
-
-        // Putar objek setiap frame
-        torusKnot.rotation.x += 0.005;
-        torusKnot.rotation.y += 0.005;
-
-        renderer.render(scene, camera);
-    };
-    animate();
-
-    // 6. Handle Resize Window
-    window.addEventListener('resize', onWindowResize);
-};
-
-const onWindowResize = () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-};
-
-onMounted(() => {
-    showProfile.value = true;
-    initThreeJS();
-});
-
-// Bersihkan memori saat komponen dihancurkan (best practice Vue)
-onBeforeUnmount(() => {
-    window.removeEventListener('resize', onWindowResize);
-    cancelAnimationFrame(animationId);
-    if (renderer) renderer.dispose();
-});
+onMounted(async () => {
+  showProfile.value = true
+  try {
+    const [projRes, skillRes, certRes] = await Promise.all([
+      supabase.from('projects').select('id', { count: 'exact', head: true }),
+      supabase.from('skills').select('id', { count: 'exact', head: true }),
+      supabase.from('certifications').select('id', { count: 'exact', head: true })
+    ])
+    if (typeof projRes.count === 'number' && projRes.count > 0) {
+      counts.value.projects = `${projRes.count}+`
+    }
+    if (typeof skillRes.count === 'number' && skillRes.count > 0) {
+      counts.value.skills = `${skillRes.count}+`
+    }
+    if (typeof certRes.count === 'number' && certRes.count > 0) {
+      counts.value.certs = `${certRes.count}+`
+    }
+  } catch {
+    // Keep defaults if offline
+  }
+})
 </script>
 
 <template>
-    <section id="profile" class="hero-wrapper d-flex align-items-center justify-content-center">
+  <section id="profile" class="hero">
+    <div class="container position-relative">
+      <Transition name="hero-reveal" appear>
+        <div v-if="showProfile">
+          <!-- Top rail -->
+          <div class="hero-rail">
+            <span class="eyebrow">Fullstack · Android · AI Engineer</span>
+          </div>
 
-        <canvas ref="threeCanvas" class="three-background"></canvas>
+          <div class="row align-items-center gy-5 hero-row">
+            <!-- Copy -->
+            <div class="col-lg-7 hero-copy">
+              <h1 class="hero-mega" aria-label="Rafi Febrian — Portfolio">
+                <span class="mega-line mega-1 text-neon" aria-hidden="true">Rafi</span>
+                <span class="mega-line mega-2" aria-hidden="true">Febrian</span>
+                <span class="mega-script font-script" aria-hidden="true">Portfolio</span>
+              </h1>
 
-        <Transition name="slide-fade">
-            <div v-if="showProfile" class="container content-container">
+              <div class="hero-sub">
+                <p class="hero-lead">
+                  I design &amp; code digital experiences that inspire — a
+                  <strong>Digital Business</strong> student at State University of Jakarta
+                  building <span class="hl">Fullstack Web</span>, <span class="hl">Android</span> and
+                  <span class="hl">AI</span> products.
+                </p>
 
-                <div class="p-4 p-md-5 rounded-4">
-                    <div class="row align-items-center">
-
-                        <div class="col-md-4 text-center mb-4 mb-md-0">
-                            <div class="image-container">
-                                <img src="../assets/img/fotorafi.jpg" alt="Profile Picture"
-                                    class="profile-img img-fluid" data-aos="fade-up" data-aos-duration="1000"
-                                    data-aos-anchor-placement="top-center">
-                            </div>
-                        </div>
-
-                        <div class="col-md-8 text-center text-md-start text-white">
-                            <h2 class="greeting mb-2 fw-bold">Hello, my name is....</h2>
-                            <h1 class="name fw-bold mb-3">Rafi Febrian Suprapto</h1>
-                            <div class="divider mb-3"></div>
-                            <p class="description lead mb-4">
-                                Undergraduate student of <span class="highlight">Digital Business</span> <br>
-                                at State University of Jakarta <span class="highlight">|</span> Fullstack Web Developer
-                                <span class="highlight">|</span> Android App Developer <span class="highlight">|</span>
-                                AI Engineer
-                            </p>
-
-                            <div class="d-flex flex-column flex-md-row align-items-center gap-4">
-                                <button class="btn btn-custom">Hubungi Saya</button>
-
-                                <div class="social-icons d-flex gap-3">
-                                    <a v-for="social in socialLinks" :key="social.name" :href="social.url"
-                                        target="_blank" class="social-btn" :aria-label="social.name">
-                                        <img :src="social.icon" alt="" class="icon-img">
-                                    </a>
-                                </div>
-                            </div>
-
-                        </div>
-
-                    </div>
+                <div class="hero-actions">
+                  <button type="button" class="btn-neon" @click="scrollToSection('projects')">
+                    <span>View My Work</span>
+                    <i class="bi bi-arrow-up-right"></i>
+                  </button>
+                  <button type="button" class="btn-ghost" @click="scrollToSection('contact')">
+                    <span>Let's Talk</span>
+                    <i class="bi bi-chat-dots"></i>
+                  </button>
                 </div>
-            </div>
-        </Transition>
 
-    </section>
+                <div class="hero-meta">
+                  <div class="d-flex gap-2">
+                    <a
+                      v-for="social in socialLinks"
+                      :key="social.name"
+                      :href="social.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="icon-btn"
+                      :aria-label="social.name"
+                      :title="social.name"
+                    >
+                      <img :src="social.icon" :alt="social.name" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Portrait stage -->
+            <div class="col-lg-5">
+              <div class="stage mx-auto">
+                <div class="stage-glow" aria-hidden="true"></div>
+                <div class="stage-dust" aria-hidden="true"></div>
+
+                <svg class="stage-orbit" viewBox="0 0 400 400" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="orbitGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#c4b5fd" stop-opacity="0" />
+                      <stop offset="50%" stop-color="#c4b5fd" stop-opacity="0.9" />
+                      <stop offset="100%" stop-color="#d946ef" stop-opacity="0.1" />
+                    </linearGradient>
+                  </defs>
+                  <ellipse cx="200" cy="200" rx="196" ry="92" fill="none" stroke="url(#orbitGrad)" stroke-width="1.4" transform="rotate(-24 200 200)" />
+                </svg>
+
+                <img
+                  src="/fotorafi-removebg-preview.png"
+                  alt="Rafi Febrian Suprapto"
+                  class="stage-portrait"
+                  fetchpriority="high"
+                />
+
+                <span class="stage-star star-a sparkle" aria-hidden="true"></span>
+                <span class="stage-star star-b sparkle" aria-hidden="true"></span>
+
+                <!-- Floating code card -->
+                <div class="code-card d-none d-sm-block">
+                  <div class="code-top">
+                    <span class="font-mono-tech">&lt;/&gt; developer.js</span>
+                    <span class="dots"><i></i><i></i><i></i></span>
+                  </div>
+                  <pre class="font-mono-tech mb-0"><code><span class="k">const</span> rafi = {
+  focus: [<span class="s">"Web"</span>, <span class="s">"Android"</span>, <span class="s">"AI"</span>],
+  passion: <span class="s">"Impactful products"</span>
+};</code></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stats -->
+          <div class="stats-strip">
+            <div v-for="stat in stats" :key="stat.label" class="stat-item">
+              <div class="stat-value font-display">
+                {{ splitStat(stat.value).num }}<span class="text-violet">{{ splitStat(stat.value).suffix }}</span>
+              </div>
+              <div class="stat-label">{{ stat.label }}</div>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </div>
+  </section>
 </template>
 
 <style scoped>
-/* =========================================
-   TAMBAHAN UNTUK THREE.JS
-========================================= */
-.three-background {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 0;
-    pointer-events: none;
-    /* Agar tidak menghalangi klik pada tombol/card */
+.hero {
+  position: relative;
+  padding: 120px 0 70px;
+  overflow: hidden;
 }
 
-.content-container {
-    position: relative;
-    z-index: 1;
-    /* Pastikan konten di atas animasi 3D */
+.hero-rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 18px;
 }
 
-/* =========================================
-   KODE LAMA KAMU DI BAWAH INI
-========================================= */
-/* 1. Background Gradient Utama & Spacing Navbar */
-.hero-wrapper {
-    width: 100%;
-    min-height: 80vh;
-    padding-top: 120px;
-    padding-bottom: 50px;
-    background: linear-gradient(180deg, #3A1078 0%, #4E31AA 30%, #2F58CD 70%, #3795BD 100%);
-    position: relative;
-    overflow: hidden;
+.hero-row {
+  min-height: min(76vh, 720px);
 }
 
-/* 3. Styling Foto Profil dengan Efek Glow */
-.image-container {
-    display: inline-block;
-    padding: 5px;
-    border-radius: 50%;
-    background: linear-gradient(45deg, #3795BD, #4E31AA);
-    box-shadow: 0 0 20px rgba(55, 149, 189, 0.6);
+/* Mega type ------------------------------------------------------------- */
+.hero-mega {
+  position: relative;
+  margin: 0 0 28px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 0.86;
+  letter-spacing: 0.005em;
 }
 
-.profile-img {
-    width: 200px;
-    height: 200px;
-    object-fit: cover;
-    border-radius: 50%;
-    border: 4px solid #3A1078;
+.mega-line {
+  display: block;
+  font-size: clamp(4.6rem, 13vw, 11.5rem);
 }
 
-/* 4. Tipografi Modern */
-.greeting {
-    font-size: 1.2rem;
-    font-weight: 300;
-    letter-spacing: 2px;
-    text-transform: uppercase;
+.mega-1 {
+  filter: drop-shadow(0 0 40px rgba(139, 92, 246, 0.35));
 }
 
-.name {
-    font-size: 3rem;
-    background: -webkit-linear-gradient(0deg, #fff, #3795BD);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.3));
+.mega-2 {
+  color: #f1effa;
 }
 
-.description {
-    font-weight: 300;
-    opacity: 0.9;
+.mega-script {
+  position: absolute;
+  right: 4%;
+  bottom: -0.32em;
+  font-size: clamp(3rem, 7.5vw, 6.4rem);
+  line-height: 1;
+  text-transform: none;
+  color: var(--violet-2);
+  transform: rotate(-8deg);
+  text-shadow: 0 0 30px rgba(139, 92, 246, 0.6);
+  pointer-events: none;
 }
 
-.highlight {
-    font-weight: 600;
+.hero-sub {
+  max-width: 560px;
 }
 
-.divider {
-    height: 4px;
-    width: 60px;
-    background: #ffffff;
-    margin: 0 auto 0 auto;
-    border-radius: 2px;
+.hero-lead {
+  font-size: 1.04rem;
+  line-height: 1.8;
+  color: var(--text-2);
+  margin-bottom: 28px;
 }
 
-@media (min-width: 768px) {
-    .divider {
-        margin: 0;
-    }
+.hero-lead strong {
+  color: var(--text);
+  font-weight: 600;
 }
 
-/* 5. Custom Button Futuristic */
-.btn-custom {
-    background: linear-gradient(90deg, #2F58CD, #4E31AA);
-    color: white;
-    border: none;
-    padding: 12px 35px;
-    border-radius: 50px;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 15px rgba(47, 88, 205, 0.4);
-    font-weight: 600;
+.hl {
+  color: var(--lilac);
+  font-weight: 600;
 }
 
-.btn-custom:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(47, 88, 205, 0.6);
-    color: white;
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 28px;
 }
 
-.icon-img {
-    width: 20px;
-    height: 20px;
-    object-fit: contain;
-    transition: transform 0.3s ease;
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
 }
 
-/* 6. Social Media Buttons Styling */
-.social-btn {
-    width: 45px;
-    height: 45px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    font-size: 1.2rem;
-    text-decoration: none;
-    transition: all 0.3s ease;
-    backdrop-filter: blur(4px);
+/* Portrait stage ------------------------------------------------------- */
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 470px;
+  aspect-ratio: 4 / 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
 }
 
-.social-btn:hover {
-    background: #3795BD;
-    border-color: #3795BD;
-    transform: translateY(-3px) scale(1.1);
-    box-shadow: 0 0 20px rgba(55, 149, 189, 0.6);
+.stage-glow {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 92%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 40% 35%, rgba(196, 181, 253, 0.55), transparent 55%),
+    radial-gradient(circle, rgba(124, 58, 237, 0.9) 0%, rgba(91, 33, 182, 0.55) 45%, transparent 70%);
+  filter: blur(8px);
 }
 
-/* 7. Vue Transition Animation */
-.slide-fade-enter-active,
-.slide-fade-leave-active {
-    transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+.stage-dust {
+  position: absolute;
+  inset: 0 -10% 10% 20%;
+  background-image:
+    radial-gradient(2px 2px at 20% 30%, rgba(221, 214, 254, 0.9), transparent 70%),
+    radial-gradient(1.5px 1.5px at 80% 20%, rgba(221, 214, 254, 0.8), transparent 70%),
+    radial-gradient(1px 1px at 60% 60%, rgba(255, 255, 255, 0.8), transparent 70%),
+    radial-gradient(1.5px 1.5px at 90% 50%, rgba(196, 181, 253, 0.9), transparent 70%),
+    radial-gradient(1px 1px at 70% 85%, rgba(255, 255, 255, 0.7), transparent 70%);
+  background-size: 90px 90px;
+  -webkit-mask-image: radial-gradient(circle at 70% 40%, #000 10%, transparent 60%);
+  mask-image: radial-gradient(circle at 70% 40%, #000 10%, transparent 60%);
+  opacity: 0.85;
 }
 
-.slide-fade-enter-from,
-.slide-fade-leave-to {
-    transform: translateY(30px);
-    opacity: 0;
+.stage-orbit {
+  position: absolute;
+  left: -14%;
+  top: 22%;
+  width: 128%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.stage-portrait {
+  position: relative;
+  z-index: 2;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 30px 40px rgba(10, 5, 30, 0.7)) saturate(1.05);
+  /* Soften the straight crop edges of the photo (bottom + both sides) */
+  -webkit-mask-image:
+    linear-gradient(to bottom, #000 62%, transparent 98%),
+    linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, #000 62%, transparent 98%),
+    linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.stage-star {
+  position: absolute;
+  z-index: 4;
+}
+
+.star-a {
+  top: 18%;
+  right: 2%;
+  font-size: 1.6rem;
+}
+
+.star-b {
+  top: 58%;
+  left: -2%;
+  font-size: 0.9rem;
+  animation-delay: 1.2s;
+}
+
+.code-card {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 4%;
+  translate: -50% 0;
+  white-space: nowrap;
+  padding: 12px 16px 14px;
+  border-radius: 16px;
+  background: rgba(12, 10, 23, 0.78);
+  border: 1px solid var(--line-2);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 20px 40px -18px rgba(0, 0, 0, 0.9);
+  animation: float 6s ease-in-out infinite;
+}
+
+.code-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 8px;
+  font-size: 0.66rem;
+  color: var(--text-3);
+}
+
+.dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.dots i:first-child {
+  background: var(--mint);
+}
+
+.code-card pre {
+  font-size: 0.72rem;
+  line-height: 1.6;
+  color: #e4e1f5;
+}
+
+.code-card .k { color: #c084fc; }
+.code-card .s { color: #f0abfc; }
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* Stats -------------------------------------------------------------- */
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 56px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.stat-item {
+  padding: 26px 24px;
+  border-left: 1px solid var(--line);
+}
+
+.stat-item:first-child {
+  border-left: none;
+  padding-left: 0;
+}
+
+.stat-value {
+  font-size: clamp(2.2rem, 4vw, 3.2rem);
+  line-height: 1;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* Motion ------------------------------------------------------------- */
+.hero-reveal-enter-active {
+  transition: all 0.9s var(--ease);
+}
+
+.hero-reveal-enter-from {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+@media (max-width: 991px) {
+  .hero {
+    padding-top: 104px;
+  }
+
+  .hero-row {
+    min-height: 0;
+  }
+
+  .stage {
+    max-width: 400px;
+  }
+
+
+  .stats-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .stat-item:nth-child(3) {
+    border-left: none;
+    padding-left: 0;
+  }
+
+  .stat-item:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 575px) {
+  .mega-script {
+    right: 0;
+  }
+
+  .stat-item {
+    padding: 20px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code-card {
+    animation: none;
+  }
 }
 </style>

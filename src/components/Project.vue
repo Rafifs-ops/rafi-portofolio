@@ -1,311 +1,367 @@
 <script setup>
-import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { supabase } from '../supabase';
+import { ref, computed, onMounted } from 'vue'
+import { supabase } from '../supabase'
 
-const showProjects = ref(false);
-const isLoading = ref(false);
+const projects = ref([])
+const isLoading = ref(false)
+const searchQuery = ref('')
 
-// Data Project
-const projects = ref([]);
 onMounted(async () => {
-    try {
-        isLoading.value = true
-        // Mengambil semua data dari tabel 'projects' di Supabase
-        const { data, error } = await supabase
-            .from('projects')
-            .select('*')
-            .order('created_at', { ascending: false })
+  try {
+    isLoading.value = true
+    const { data, error } = await supabase
+      .from('projects')
+      .select('*')
+      .order('created_at', { ascending: false })
 
-        if (error) throw error
+    if (error) throw error
+    projects.value = data || []
+  } catch (error) {
+    console.error('Gagal mengambil data proyek:', error.message)
+  } finally {
+    isLoading.value = false
+  }
+})
 
-        projects.value = data
-        showProjects.value = true
-    } catch (error) {
-        console.error("Gagal mengambil data proyek:", error.message)
-    } finally {
-        isLoading.value = false
-    }
-});
+const filteredProjects = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return projects.value
 
-// Router 
-const router = useRouter();
-function detailProject(id) {
-    router.push({ name: 'ProjectDetail', params: { id: id } })
-}
+  return projects.value.filter((proj) => {
+    const inTitle = (proj.title || '').toLowerCase().includes(q)
+    const inCaption = (proj.caption || '').toLowerCase().includes(q)
+    const inStack =
+      Array.isArray(proj.tech_stack) &&
+      proj.tech_stack.some((t) => (t || '').toLowerCase().includes(q))
+
+    return inTitle || inCaption || inStack
+  })
+})
+
+const formatIndex = (idx) => String(idx + 1).padStart(2, '0')
 </script>
 
 <template>
-    <section id="projects" class="projects-section py-5">
-        <div class="container">
-
-            <div class="row mb-5 text-center">
-                <div class="col-12" data-aos="fade-down">
-                    <h2 class="section-title text-white fw-bold">Projects</h2>
-                    <div class="divider mx-auto"></div>
-                </div>
-            </div>
-
-            <div v-if="isLoading" class="row g-4 justify-content-center">
-                <div class="col-md-6 col-lg-4" v-for="n in 3" :key="'skeleton-project-'+n">
-                    <div class="project-card h-100 d-flex flex-column skeleton-pulse">
-                        <div class="img-wrapper skeleton-bg"></div>
-                        <div class="card-content p-4 flex-grow-1 d-flex flex-column justify-content-between">
-                            <div>
-                                <div class="skeleton-title mb-3"></div>
-                                <div class="skeleton-text mb-2"></div>
-                                <div class="skeleton-text mb-4 w-75"></div>
-                            </div>
-                            <div>
-                                <div class="stack-container d-flex flex-wrap gap-2 mb-4">
-                                    <div class="skeleton-badge"></div>
-                                    <div class="skeleton-badge"></div>
-                                    <div class="skeleton-badge"></div>
-                                </div>
-                                <div class="skeleton-btn w-100"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div v-else class="row g-4 justify-content-center">
-                <TransitionGroup name="card-pop">
-                    <div class="col-md-6 col-lg-4" v-for="(project, index) in projects" :key="project.id"
-                        v-show="showProjects" :style="{ '--delay': index * 0.2 + 's' }" data-aos="fade-up">
-
-                        <div class="project-card h-100 d-flex flex-column">
-                            <div class="img-wrapper">
-                                <img :src="project.thumb_img" :alt="project.title" class="img-fluid project-img">
-                                <div class="cyber-overlay"></div>
-                            </div>
-
-                            <div class="card-content p-4 flex-grow-1 d-flex flex-column justify-content-between">
-                                <div>
-                                    <h4 class="project-title text-white mb-3">{{ project.title }}</h4>
-                                    <p class="project-desc text-light opacity-75 small mb-4">{{ project.caption }}
-                                    </p>
-                                </div>
-
-                                <div>
-                                    <div class="stack-container d-flex flex-wrap gap-2 mb-4">
-                                        <span v-for="(tech, idx) in project.tech_stack" :key="idx" class="tech-badge">
-                                            {{ tech }}
-                                        </span>
-                                    </div>
-
-                                    <button @click="detailProject(project.id)" class="btn btn-detail w-100">
-                                        See Detail
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </TransitionGroup>
-            </div>
-
+  <section id="projects" class="section-pad">
+    <div class="container">
+      <div class="proj-head" data-aos="fade-up">
+        <div>
+          <span class="eyebrow mb-3">Selected Work</span>
+          <h2 class="section-title">
+            Featured <span class="text-neon">Projects</span>
+          </h2>
         </div>
-    </section>
+
+        <label class="search-box">
+          <i class="bi bi-search"></i>
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="Search project or stack..."
+            aria-label="Search projects"
+          />
+          <button
+            v-if="searchQuery"
+            type="button"
+            class="search-clear"
+            aria-label="Clear search"
+            @click="searchQuery = ''"
+          >
+            <i class="bi bi-x-lg"></i>
+          </button>
+          <span v-else class="search-kbd font-mono-tech">{{ projects.length }}</span>
+        </label>
+      </div>
+
+      <!-- Loading -->
+      <div v-if="isLoading" class="row g-4">
+        <div v-for="n in 3" :key="'sk-p-' + n" class="col-md-6 col-lg-4">
+          <div class="glass-card proj-card">
+            <div class="skeleton proj-media"></div>
+            <div class="p-4">
+              <div class="skeleton mb-3" style="height: 18px; width: 70%"></div>
+              <div class="skeleton" style="height: 12px; width: 45%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty -->
+      <div v-else-if="filteredProjects.length === 0" class="glass-card empty-state">
+        <i class="bi bi-search empty-ico"></i>
+        <h3 class="font-head fw-bold fs-5 mb-2">No matching projects</h3>
+        <p class="mb-4">Try another keyword or technology.</p>
+        <button type="button" class="btn-ghost" @click="searchQuery = ''">Reset search</button>
+      </div>
+
+      <!-- Grid -->
+      <div v-else class="row g-4">
+        <div
+          v-for="(project, index) in filteredProjects"
+          :key="project.id"
+          class="col-md-6 col-lg-4"
+          data-aos="fade-up"
+          :data-aos-delay="(index % 3) * 80"
+        >
+          <router-link
+            :to="{ name: 'ProjectDetail', params: { id: project.id } }"
+            class="glass-card glow-border is-interactive proj-card"
+          >
+            <div class="proj-media">
+              <img
+                :src="project.thumb_img || 'https://via.placeholder.com/640x400?text=Project'"
+                :alt="project.title"
+                loading="lazy"
+              />
+              <span class="proj-num font-mono-tech">{{ formatIndex(index) }}</span>
+              <span class="proj-view font-mono-tech">
+                View case study <i class="bi bi-arrow-up-right"></i>
+              </span>
+            </div>
+
+            <div class="proj-body">
+              <div class="proj-text">
+                <h3 class="proj-title">{{ project.title }}</h3>
+                <p class="proj-caption">{{ project.caption }}</p>
+                <div v-if="project.tech_stack?.length" class="proj-stack">
+                  <span v-for="tech in project.tech_stack.slice(0, 3)" :key="tech" class="chip">
+                    {{ tech }}
+                  </span>
+                  <span v-if="project.tech_stack.length > 3" class="chip chip-more">
+                    +{{ project.tech_stack.length - 3 }}
+                  </span>
+                </div>
+              </div>
+              <span class="proj-arrow" aria-hidden="true">
+                <i class="bi bi-arrow-up-right"></i>
+              </span>
+            </div>
+          </router-link>
+        </div>
+      </div>
+    </div>
+  </section>
 </template>
 
 <style scoped>
-/* 1. Background Section (Melanjutkan flow gradasi gelap) */
-.projects-section {
-    background: linear-gradient(180deg, #3795BD 0%, #2F58CD 40%, #4E31AA 80%, #3A1078 100%);
-    position: relative;
-    overflow: hidden;
+.proj-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 48px;
 }
 
-/* Judul & Divider (Konsisten dengan komponen sebelumnya) */
-.section-title {
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    text-shadow: 0 0 15px rgba(55, 149, 189, 0.6);
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 360px);
+  padding: 12px 14px 12px 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line-2);
+  color: var(--text-3);
+  cursor: text;
+  transition: all 0.25s ease;
 }
 
-.divider {
-    height: 3px;
-    width: 60px;
-    background: #3795BD;
-    box-shadow: 0 0 8px #3795BD;
-    border-radius: 2px;
-    margin-top: 1rem;
+.search-box:focus-within {
+  border-color: var(--line-glow);
+  background: rgba(139, 92, 246, 0.08);
+  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.12);
 }
 
-/* 2. Project Card - Glassmorphism Lanjutan */
-.project-card {
-    background: rgba(58, 16, 120, 0.25);
-    /* Base ungu gelap transparan */
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(55, 149, 189, 0.15);
-    /* Border biru muda tipis */
-    border-radius: 16px;
-    overflow: hidden;
-    transition: all 0.4s cubic-bezier(0.23, 1, 0.320, 1);
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 0.9rem;
 }
 
-.project-card:hover {
-    transform: translateY(-10px);
-    border-color: #3795BD;
-    /* Border menyala saat hover */
-    box-shadow: 0 15px 30px -10px rgba(47, 88, 205, 0.5);
-    /* Glow biru elektrik */
+.search-box input::placeholder {
+  color: var(--text-3);
 }
 
-/* 3. Image Area & Cyber Overlay Effect */
-.img-wrapper {
-    position: relative;
-    overflow: hidden;
-    height: 220px;
-    /* Tinggi gambar tetap agar rapi */
+.search-clear {
+  border: none;
+  background: transparent;
+  color: var(--text-2);
+  padding: 0 4px;
+  cursor: pointer;
 }
 
-.project-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.5s ease;
+.search-kbd {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line-2);
+  color: var(--text-2);
 }
 
-/* Lapisan filter di atas gambar */
-.cyber-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    /* Gradasi overlay dari palet warna */
-    background: linear-gradient(45deg, rgba(58, 16, 120, 0.6), rgba(55, 149, 189, 0.6));
-    mix-blend-mode: overlay;
-    /* Memberikan efek menyatu dengan gambar */
-    transition: opacity 0.4s ease;
-    opacity: 1;
+.proj-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
 }
 
-/* Saat hover, overlay hilang dan gambar zoom in sedikit */
-.project-card:hover .cyber-overlay {
-    opacity: 0;
+.proj-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
 }
 
-.project-card:hover .project-img {
-    transform: scale(1.1);
+.proj-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s var(--ease), filter 0.5s ease;
 }
 
-/* 4. Typography & Stack Badges */
-.project-title {
-    font-weight: 600;
-    letter-spacing: 0.5px;
+.proj-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgba(7, 6, 13, 0.85));
+  opacity: 0;
+  transition: opacity 0.4s ease;
 }
 
-.tech-badge {
-    font-size: 0.75rem;
-    font-weight: 500;
-    padding: 6px 12px;
-    border-radius: 20px;
-    color: #fff;
-    /* Gradient untuk badge dari biru medium ke biru terang */
-    background: linear-gradient(90deg, #2F58CD, #3795BD);
-    box-shadow: 0 2px 5px rgba(47, 88, 205, 0.3);
-    white-space: nowrap;
-    /* Mencegah teks badge terpotong */
+.proj-card:hover .proj-media img {
+  transform: scale(1.06);
 }
 
-/* 5. Vue Transition: Card Pop (Staggered) */
-.card-pop-enter-active {
-    transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-    /* Efek membal (bouncy) */
-    /* Menggunakan variabel CSS --delay yang di-set di template untuk efek berurutan */
-    transition-delay: var(--delay);
+.proj-card:hover .proj-media::after {
+  opacity: 1;
 }
 
-.card-pop-enter-from {
-    opacity: 0;
-    transform: scale(0.8) translateY(60px);
-    /* Mulai dari kecil dan bawah */
+.proj-num {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  left: 14px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(7, 6, 13, 0.7);
+  border: 1px solid var(--line-2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
-.card-pop-enter-to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
+.proj-view {
+  position: absolute;
+  z-index: 2;
+  left: 16px;
+  bottom: 14px;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fff;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: all 0.4s var(--ease);
 }
 
-.btn-detail {
-    border: 1px solid #3795BD;
-    /* Warna biru muda sesuai tema */
-    color: #3795BD;
-    background: transparent;
-    border-radius: 30px;
-    /* Membuat tombol lonjong */
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    padding: 8px 20px;
-    transition: all 0.3s ease;
-    text-transform: uppercase;
-    font-size: 0.85rem;
+.proj-card:hover .proj-view {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-.btn-detail:hover {
-    background: #3795BD;
-    color: #fff;
-    transform: translateY(-2px);
-    /* Efek naik sedikit saat hover */
-    box-shadow: 0 0 15px rgba(55, 149, 189, 0.6);
-    /* Efek glow */
+.proj-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 22px 22px 24px;
+  flex: 1;
 }
 
-.btn-detail:active {
-    transform: translateY(0);
+.proj-text {
+  flex: 1;
+  min-width: 0;
 }
 
-.cyber-spinner {
-    width: 3rem;
-    height: 3rem;
-    color: #3795BD;
-    /* Warna biru sesuai tema */
-    border-width: 0.25em;
-    filter: drop-shadow(0 0 5px #3795BD);
-    /* Efek glow */
+.proj-title {
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+  margin-bottom: 8px;
+  transition: color 0.25s ease;
 }
 
-.tracking-wider {
-    letter-spacing: 2px;
+.proj-card:hover .proj-title {
+  color: var(--lilac);
 }
 
-/* 6. Skeleton Loader */
-.skeleton-bg {
-    background: rgba(255, 255, 255, 0.1);
+.proj-caption {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--text-2);
+  margin-bottom: 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-.skeleton-title {
-    height: 24px;
-    width: 60%;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
+
+.proj-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
-.skeleton-text {
-    height: 14px;
-    width: 100%;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
+
+.chip-more {
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--line-2);
 }
-.skeleton-badge {
-    height: 28px;
-    width: 60px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 20px;
+
+.proj-arrow {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  border: 1px solid var(--line-2);
+  transition: all 0.35s var(--ease);
 }
-.skeleton-btn {
-    height: 38px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 30px;
+
+.proj-card:hover .proj-arrow {
+  color: #fff;
+  background: var(--grad-violet);
+  border-color: transparent;
+  transform: rotate(45deg);
+  box-shadow: 0 0 22px -4px rgba(139, 92, 246, 0.9);
 }
-.skeleton-pulse {
-    animation: skeleton-pulse 1.5s ease-in-out infinite;
+
+.empty-state {
+  padding: 56px 24px;
+  text-align: center;
+  color: var(--text-2);
 }
-@keyframes skeleton-pulse {
-    0% { opacity: 0.6; }
-    50% { opacity: 1; }
-    100% { opacity: 0.6; }
+
+.empty-state h3 {
+  color: var(--text);
+}
+
+.empty-ico {
+  display: inline-block;
+  font-size: 1.8rem;
+  color: var(--violet-2);
+  margin-bottom: 14px;
 }
 </style>

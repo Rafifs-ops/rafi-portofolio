@@ -1,303 +1,280 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue'
 import { supabase } from '../supabase'
-const isLoading = ref(false);
 
-// Data Sertifikat
-const certificates = ref([]);
-onMounted(async () => {
-    try {
-        isLoading.value = true
-        const { data, error } = await supabase
-            .from('certifications') // Sesuaikan nama tabel di Supabase
-            .select('*')
+const isLoading = ref(false)
+const certificates = ref([])
+const selectedCertificate = ref(null)
 
-        if (error) throw error
-        certificates.value = data
-    } catch (error) {
-        console.error("Gagal mengambil data sertifikat:", error.message)
-    } finally {
-        isLoading.value = false
-    }
-});
-
-// State untuk Modal
-const selectedCertificate = ref(null);
-// Method buka modal
 const openModal = (cert) => {
-    selectedCertificate.value = cert;
-    document.body.style.overflow = 'hidden'; // Mencegah scroll body saat modal terbuka
-};
-// Method tutup modal
+  selectedCertificate.value = cert
+  document.body.style.overflow = 'hidden'
+}
+
 const closeModal = () => {
-    selectedCertificate.value = null;
-    document.body.style.overflow = 'auto'; // Mengembalikan scroll body
-};
+  selectedCertificate.value = null
+  document.body.style.overflow = ''
+}
+
+const handleKeydown = (e) => {
+  if (e.key === 'Escape' && selectedCertificate.value) {
+    closeModal()
+  }
+}
+
+onMounted(async () => {
+  window.addEventListener('keydown', handleKeydown)
+  try {
+    isLoading.value = true
+    const { data, error } = await supabase.from('certifications').select('*')
+    if (error) throw error
+    certificates.value = data || []
+  } catch (error) {
+    console.error('Gagal mengambil data sertifikat:', error.message)
+  } finally {
+    isLoading.value = false
+  }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+  document.body.style.overflow = ''
+})
 </script>
 
 <template>
-    <section id="certificates" class="cert-section py-5">
-        <div class="container">
-
-            <div class="row mb-5 text-center">
-                <div class="col-12" data-aos="fade-down">
-                    <h2 class="section-title text-white fw-bold">Certifications</h2>
-                    <div class="divider mx-auto"></div>
-                </div>
-            </div>
-
-            <div v-if="isLoading" class="row g-4 justify-content-center">
-                <div class="col-md-6 col-lg-4" v-for="n in 3" :key="'skeleton-cert-'+n">
-                    <div class="cert-card skeleton-pulse">
-                        <div class="img-container skeleton-bg"></div>
-                        <div class="cert-info p-3 d-flex justify-content-center">
-                            <div class="skeleton-text"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div v-else class="row g-4 justify-content-center">
-                <div class="col-md-6 col-lg-4" v-for="(cert, index) in certificates" :key="cert.id" data-aos="zoom-in">
-                    <div class="cert-card" @click="openModal(cert)">
-                        <div class="img-container">
-                            <img :src="cert.img" :alt="cert.title" class="cert-thumb img-fluid">
-                            <div class="overlay-icon">
-                                <i class="bi bi-search"></i>
-                            </div>
-                        </div>
-                        <div class="cert-info p-3 text-center">
-                            <h6 class="text-white m-0 text-truncate">{{ cert.title }}</h6>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <Teleport to="body">
-                <Transition name="modal-fade">
-                    <div v-if="selectedCertificate" class="modal-backdrop" @click.self="closeModal">
-
-                        <div class="modal-content-wrapper">
-                            <button class="close-btn" @click="closeModal">
-                                <i class="bi bi-x-lg"></i>
-                            </button>
-
-                            <img :src="selectedCertificate.img" :alt="selectedCertificate.title" class="modal-img">
-
-                            <h3 class="modal-title mt-3">{{ selectedCertificate.title }}</h3>
-                        </div>
-
-                    </div>
-                </Transition>
-            </Teleport>
-
+  <section id="certificates" class="section-pad">
+    <div class="container">
+      <div class="row align-items-end justify-content-between gy-3 mb-5" data-aos="fade-up">
+        <div class="col-lg-7">
+          <span class="eyebrow mb-3">Credentials</span>
+          <h2 class="section-title">
+            Licenses &amp; <span class="outline">Certifications</span>
+          </h2>
         </div>
-    </section>
+      </div>
+
+      <div v-if="isLoading" class="row g-4">
+        <div v-for="n in 3" :key="'sk-c-' + n" class="col-md-6 col-lg-4">
+          <div class="glass-card cert-card">
+            <div class="skeleton cert-media"></div>
+            <div class="skeleton mt-3" style="height: 14px; width: 70%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div v-else class="row g-4">
+        <div
+          v-for="(cert, index) in certificates"
+          :key="cert.id"
+          class="col-md-6 col-lg-4"
+          data-aos="fade-up"
+          :data-aos-delay="(index % 3) * 80"
+        >
+          <button type="button" class="glass-card glow-border is-interactive cert-card" @click="openModal(cert)">
+            <div class="cert-media">
+              <img :src="cert.img" :alt="cert.title" loading="lazy" />
+              <span class="cert-zoom"><i class="bi bi-arrows-angle-expand"></i></span>
+            </div>
+            <div class="cert-foot">
+              <span class="cert-badge"><i class="bi bi-patch-check-fill"></i></span>
+              <span class="cert-name">{{ cert.title }}</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <Teleport to="body">
+        <Transition name="lightbox">
+          <div
+            v-if="selectedCertificate"
+            class="lb-backdrop"
+            role="dialog"
+            aria-modal="true"
+            @click.self="closeModal"
+          >
+            <div class="lb-card">
+              <div class="lb-head">
+                <span class="lb-title">{{ selectedCertificate.title }}</span>
+                <button type="button" class="lb-close" aria-label="Close preview" @click="closeModal">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+              <div class="lb-body">
+                <img :src="selectedCertificate.img" :alt="selectedCertificate.title" />
+              </div>
+            </div>
+          </div>
+        </Transition>
+      </Teleport>
+    </div>
+  </section>
 </template>
 
 <style scoped>
-/* 1. Background Section */
-.cert-section {
-    /* Gradasi sedikit berbeda dari section sebelumnya untuk variasi visual */
-    background: linear-gradient(180deg, #2F58CD 0%, #3A1078 60%, #4E31AA 100%);
-    position: relative;
-}
-
-/* Judul & Divider */
-.section-title {
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    text-shadow: 0 0 10px rgba(55, 149, 189, 0.5);
-}
-
-.divider {
-    height: 3px;
-    width: 50px;
-    background: #3795BD;
-    box-shadow: 0 0 10px #3795BD;
-    border-radius: 2px;
-    margin-top: 1rem;
-}
-
-/* 2. Certificate Thumbnail Card */
 .cert-card {
-    cursor: pointer;
-    border-radius: 12px;
-    overflow: hidden;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(55, 149, 189, 0.2);
-    transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  text-align: left;
+  color: inherit;
+  cursor: zoom-in;
 }
 
-.cert-card:hover {
-    transform: translateY(-5px);
-    border-color: #3795BD;
-    /* Warna Cyan menyala */
-    box-shadow: 0 0 15px rgba(55, 149, 189, 0.3);
+.cert-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.04);
 }
 
-.img-container {
-    position: relative;
-    overflow: hidden;
-    height: 200px;
+.cert-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease);
 }
 
-.cert-thumb {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.4s ease;
+.cert-card:hover .cert-media img {
+  transform: scale(1.05);
 }
 
-/* Efek Hover Zoom Gambar Thumbnail */
-.cert-card:hover .cert-thumb {
-    transform: scale(1.1);
-    filter: brightness(0.7);
-    /* Sedikit gelap agar icon terlihat */
+.cert-zoom {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  color: #fff;
+  background: rgba(7, 6, 13, 0.65);
+  border: 1px solid var(--line-2);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transform: scale(0.8);
+  transition: all 0.35s var(--ease);
 }
 
-/* Icon Search di Tengah saat Hover */
-.overlay-icon {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) scale(0);
-    font-size: 2rem;
-    color: #fff;
-    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+.cert-card:hover .cert-zoom {
+  opacity: 1;
+  transform: scale(1);
 }
 
-.cert-card:hover .overlay-icon {
-    transform: translate(-50%, -50%) scale(1);
+.cert-foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 6px 6px;
 }
 
-.cert-info {
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(58, 16, 120, 0.4);
+.cert-badge {
+  flex-shrink: 0;
+  color: var(--violet-2);
+  font-size: 1.05rem;
+  line-height: 1.4;
 }
 
-/* 3. MODAL STYLING */
-.modal-backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.85);
-    /* Background gelap transparan */
-    backdrop-filter: blur(8px);
-    /* Efek blur di belakang modal */
-    z-index: 9999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
+.cert-name {
+  font-family: var(--font-head);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text);
 }
 
-.modal-content-wrapper {
-    position: relative;
-    max-width: 900px;
-    width: 100%;
-    text-align: center;
-    /* Agar konten modal memiliki animasi scale */
+/* Lightbox */
+.lb-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 3, 10, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
-.modal-img {
-    max-height: 70vh;
-    /* Tidak full layar, max 70% tinggi viewport */
-    max-width: 100%;
-    border-radius: 8px;
-    border: 2px solid #3795BD;
-    box-shadow: 0 0 30px rgba(55, 149, 189, 0.4);
-    object-fit: contain;
+.lb-card {
+  width: 100%;
+  max-width: 920px;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #0f0c1d;
+  border: 1px solid var(--line-2);
+  box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.9), 0 0 60px -20px rgba(139, 92, 246, 0.5);
 }
 
-.modal-title {
-    color: #fff;
-    font-weight: 600;
-    margin-top: 15px;
-    font-size: 1.5rem;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+.lb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
 }
 
-/* Tombol Close */
-.close-btn {
-    position: absolute;
-    top: -40px;
-    right: 0;
-    background: none;
-    border: none;
-    color: #fff;
-    font-size: 2rem;
-    cursor: pointer;
-    transition: color 0.3s;
+.lb-title {
+  font-family: var(--font-head);
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.close-btn:hover {
-    color: #3795BD;
+.lb-close {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.2s ease;
 }
 
-.cyber-spinner {
-    width: 3rem;
-    height: 3rem;
-    color: #3795BD;
-    /* Warna biru sesuai tema */
-    border-width: 0.25em;
-    filter: drop-shadow(0 0 5px #3795BD);
-    /* Efek glow */
+.lb-close:hover {
+  background: rgba(139, 92, 246, 0.25);
 }
 
-.tracking-wider {
-    letter-spacing: 2px;
+.lb-body {
+  padding: 18px;
+  display: flex;
+  justify-content: center;
 }
 
-/* Responsive adjustment untuk tombol close di mobile */
-@media (max-width: 768px) {
-    .close-btn {
-        top: -50px;
-        right: 50%;
-        transform: translateX(50%);
-        /* Center tombol close di atas gambar pada mobile */
-    }
+.lb-body img {
+  max-width: 100%;
+  max-height: 74vh;
+  border-radius: 12px;
+  object-fit: contain;
 }
 
-/* 4. Vue Transition Animation (Zoom & Fade) */
-.modal-fade-enter-active,
-.modal-fade-leave-active {
-    transition: all 0.3s ease;
+.lightbox-enter-active,
+.lightbox-leave-active {
+  transition: opacity 0.25s ease;
 }
 
-.modal-fade-enter-from,
-.modal-fade-leave-to {
-    opacity: 0;
-    transform: scale(0.9);
-    /* Mulai sedikit lebih kecil (zoom in effect) */
+.lightbox-enter-active .lb-card,
+.lightbox-leave-active .lb-card {
+  transition: transform 0.35s var(--ease);
 }
 
-.modal-fade-enter-to,
-.modal-fade-leave-from {
-    opacity: 1;
-    transform: scale(1);
+.lightbox-enter-from,
+.lightbox-leave-to {
+  opacity: 0;
 }
 
-/* Skeleton Loader */
-.skeleton-bg {
-    background: rgba(255, 255, 255, 0.1);
-    width: 100%;
-    height: 100%;
-}
-.skeleton-text {
-    height: 16px;
-    width: 70%;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
-}
-.skeleton-pulse {
-    animation: skeleton-pulse 1.5s ease-in-out infinite;
-}
-@keyframes skeleton-pulse {
-    0% { opacity: 0.6; }
-    50% { opacity: 1; }
-    100% { opacity: 0.6; }
+.lightbox-enter-from .lb-card {
+  transform: scale(0.96) translateY(10px);
 }
 </style>

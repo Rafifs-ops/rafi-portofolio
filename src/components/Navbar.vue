@@ -1,253 +1,300 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-// State untuk Mobile Menu
-const isMenuOpen = ref(false);
+const route = useRoute()
+const router = useRouter()
 
-// State untuk mendeteksi scroll (agar navbar berubah warna)
-const isScrolled = ref(false);
+const isMenuOpen = ref(false)
+const isScrolled = ref(false)
+const activeSection = ref('profile')
 
-// List Menu Navigasi (Pastikan ID ini sesuai dengan section yang dibuat sebelumnya)
 const navLinks = [
-    { name: 'Profile', target: 'profile' },
-    { name: 'Skills', target: 'skills' },
-    { name: 'Projects', target: 'projects' },
-    { name: 'Certificates', target: 'certificates' },
-    { name: 'Contact', target: 'contact' },
-];
+  { name: 'Home', target: 'profile' },
+  { name: 'Skills', target: 'skills' },
+  { name: 'Projects', target: 'projects' },
+  { name: 'Certificates', target: 'certificates' },
+  { name: 'Contact', target: 'contact' }
+]
 
-// Toggle Menu Mobile
 const toggleMenu = () => {
-    isMenuOpen.value = !isMenuOpen.value;
-};
+  isMenuOpen.value = !isMenuOpen.value
+}
 
-// Fungsi Smooth Scroll
-const scrollToSection = (targetId) => {
-    const element = document.getElementById(targetId);
-    if (element) {
-        // Scroll ke elemen
-        element.scrollIntoView({ behavior: 'smooth' });
-        // Tutup menu jika di mobile
-        isMenuOpen.value = false;
-    }
-};
+const navigateToSection = async (targetId) => {
+  isMenuOpen.value = false
 
-// Event Listener untuk Scroll
+  if (route.path !== '/') {
+    await router.push('/')
+    setTimeout(() => {
+      const el = document.getElementById(targetId)
+      if (el) el.scrollIntoView({ behavior: 'smooth' })
+    }, 120)
+    return
+  }
+
+  if (targetId === 'profile') {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    return
+  }
+
+  const element = document.getElementById(targetId)
+  if (element) {
+    element.scrollIntoView({ behavior: 'smooth' })
+  }
+}
+
 const handleScroll = () => {
-    isScrolled.value = window.scrollY > 50;
-};
+  isScrolled.value = window.scrollY > 24
+  // Navbar is hidden at the very top, so close the mobile drawer with it.
+  if (!isScrolled.value) isMenuOpen.value = false
+
+  if (route.path !== '/') return
+
+  const scrollPos = window.scrollY + 180
+  for (let i = navLinks.length - 1; i >= 0; i--) {
+    const id = navLinks[i].target
+    const el = document.getElementById(id)
+    if (el && el.offsetTop <= scrollPos) {
+      activeSection.value = id
+      break
+    }
+  }
+}
 
 onMounted(() => {
-    window.addEventListener('scroll', handleScroll);
-});
+  window.addEventListener('scroll', handleScroll, { passive: true })
+  handleScroll()
+})
 
 onUnmounted(() => {
-    window.removeEventListener('scroll', handleScroll);
-});
+  window.removeEventListener('scroll', handleScroll)
+})
 </script>
 
 <template>
-    <nav class="navbar fixed-top transition-all" :class="{ 'navbar-scrolled': isScrolled }">
-        <div class="container">
+  <header class="nav-wrap" :class="{ 'is-scrolled': isScrolled }" :inert="!isScrolled">
+    <div class="container">
+      <nav class="nav-bar">
+        <div class="nav-side d-none d-lg-block" aria-hidden="true"></div>
 
-            <a class="navbar-brand fw-bold" href="#" @click.prevent="window.scrollTo({ top: 0, behavior: 'smooth' })">
-                <span class="brand-text">Rafi's <span class="highlight">PORTFOLIO</span></span>
-            </a>
-
-            <div class="d-none d-lg-flex gap-4 align-items-center">
-                <a v-for="link in navLinks" :key="link.name" href="#" class="nav-link-custom"
-                    @click.prevent="scrollToSection(link.target)">
-                    {{ link.name }}
-                </a>
-            </div>
-
-            <button class="hamburger-btn d-lg-none" @click="toggleMenu" :class="{ 'active': isMenuOpen }">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
-
+        <div class="nav-links d-none d-lg-flex">
+          <a
+            v-for="link in navLinks"
+            :key="link.name"
+            :href="`#${link.target}`"
+            class="nav-link-item"
+            :class="{ active: route.path === '/' && activeSection === link.target }"
+            @click.prevent="navigateToSection(link.target)"
+          >
+            {{ link.name }}
+          </a>
         </div>
 
-        <Transition name="slide-fade">
-            <div v-if="isMenuOpen" class="mobile-menu d-lg-none">
-                <ul class="list-unstyled text-center">
-                    <li v-for="(link, index) in navLinks" :key="link.name" class="mb-4"
-                        :style="{ '--delay': index * 0.1 + 's' }">
-                        <a href="#" class="mobile-link" @click.prevent="scrollToSection(link.target)">
-                            {{ link.name }}
-                        </a>
-                    </li>
-                </ul>
-            </div>
-        </Transition>
-    </nav>
+        <div class="nav-side d-none d-lg-flex align-items-center justify-content-end">
+          <button type="button" class="btn-neon nav-cta" @click="navigateToSection('contact')">
+            <span>Hire Me</span>
+            <i class="bi bi-arrow-up-right"></i>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="burger d-lg-none"
+          :class="{ active: isMenuOpen }"
+          :aria-expanded="isMenuOpen"
+          aria-label="Toggle menu"
+          @click="toggleMenu"
+        >
+          <span></span>
+          <span></span>
+        </button>
+      </nav>
+    </div>
+
+    <Transition name="drawer">
+      <div v-if="isMenuOpen" class="drawer d-lg-none">
+        <div class="container">
+          <div class="drawer-card">
+            <a
+              v-for="(link, i) in navLinks"
+              :key="link.name"
+              :href="`#${link.target}`"
+              class="drawer-link"
+              :class="{ active: activeSection === link.target }"
+              @click.prevent="navigateToSection(link.target)"
+            >
+              <span class="font-mono-tech drawer-idx">0{{ i + 1 }}</span>
+              <span>{{ link.name }}</span>
+              <i class="bi bi-arrow-up-right ms-auto"></i>
+            </a>
+            <button type="button" class="btn-neon w-100 mt-3" @click="navigateToSection('contact')">
+              <span>Hire Me</span>
+              <i class="bi bi-arrow-up-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
+  </header>
 </template>
 
 <style scoped>
-/* 1. Navbar Container Styling */
-.navbar {
-    padding: 20px 0;
-    transition: all 0.4s ease;
-    z-index: 1000;
-    background: transparent;
-    /* Awal transparan */
+.nav-wrap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1030;
+  padding: 10px 0;
+  /* Hidden while the page is at the very top; slides in once scrolled */
+  opacity: 0;
+  transform: translateY(-110%);
+  pointer-events: none;
+  transition: transform 0.45s var(--ease), opacity 0.35s ease;
 }
 
-/* State saat di-scroll: Menjadi Glassmorphism Gelap */
-.navbar-scrolled {
-    padding: 15px 0;
-    background: rgba(58, 16, 120, 0.85);
-    /* #3A1078 transparan */
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+.nav-wrap.is-scrolled {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
 }
 
-/* 2. Logo Styling */
-.brand-text {
-    font-size: 1.5rem;
-    color: #fff;
-    letter-spacing: 1px;
+.nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 10px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  transition: all 0.35s var(--ease);
 }
 
-.highlight {
-    color: #3795BD;
-    /* Cyan */
-    text-shadow: 0 0 10px rgba(55, 149, 189, 0.6);
+.nav-wrap.is-scrolled .nav-bar {
+  background: rgba(12, 10, 23, 0.72);
+  border-color: var(--line);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.8);
 }
 
-/* 3. Desktop Link Styling */
-.nav-link-custom {
-    color: rgba(255, 255, 255, 0.8);
-    text-decoration: none;
-    font-weight: 500;
-    font-size: 0.95rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    position: relative;
-    transition: all 0.3s ease;
-    padding: 5px 0;
+.nav-side {
+  flex: 1;
 }
 
-/* Efek Garis Bawah saat Hover */
-.nav-link-custom::after {
-    content: '';
-    position: absolute;
-    width: 0;
-    height: 2px;
-    bottom: 0;
-    left: 0;
-    background-color: #3795BD;
-    transition: width 0.3s ease;
-    box-shadow: 0 0 8px #3795BD;
+.nav-links {
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
 }
 
-.nav-link-custom:hover {
-    color: #fff;
-    text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+.nav-link-item {
+  position: relative;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-2);
+  text-decoration: none;
+  transition: color 0.25s ease, background 0.25s ease;
 }
 
-.nav-link-custom:hover::after {
-    width: 100%;
+.nav-link-item:hover {
+  color: var(--text);
 }
 
-/* 4. Hamburger Button (Custom CSS Burger) */
-.hamburger-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    width: 30px;
-    height: 20px;
-    position: relative;
-    z-index: 1002;
-    /* Di atas menu mobile */
+.nav-link-item.active {
+  color: #fff;
+  background: rgba(139, 92, 246, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.35);
 }
 
-.hamburger-btn span {
-    display: block;
-    position: absolute;
-    height: 3px;
-    width: 100%;
-    background: #fff;
-    border-radius: 9px;
-    opacity: 1;
-    left: 0;
-    transform: rotate(0deg);
-    transition: .25s ease-in-out;
+.nav-cta {
+  padding: 10px 20px;
+  font-size: 0.86rem;
 }
 
-.hamburger-btn span:nth-child(1) {
-    top: 0px;
+.burger {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
 }
 
-.hamburger-btn span:nth-child(2) {
-    top: 9px;
+.burger span {
+  display: block;
+  width: 18px;
+  height: 1.5px;
+  background: var(--text);
+  border-radius: 99px;
+  transition: transform 0.3s var(--ease);
 }
 
-.hamburger-btn span:nth-child(3) {
-    top: 18px;
+.burger.active span:nth-child(1) { transform: translateY(3.75px) rotate(45deg); }
+.burger.active span:nth-child(2) { transform: translateY(-3.75px) rotate(-45deg); }
+
+.drawer {
+  position: fixed;
+  top: 80px;
+  left: 0;
+  right: 0;
+  z-index: 1035;
 }
 
-/* Hamburger Active Animation (Menjadi X) */
-.hamburger-btn.active span:nth-child(1) {
-    top: 9px;
-    transform: rotate(135deg);
-    background: #3795BD;
+.drawer-card {
+  padding: 14px;
+  border-radius: 24px;
+  background: rgba(14, 11, 27, 0.94);
+  border: 1px solid var(--line-2);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.9);
 }
 
-.hamburger-btn.active span:nth-child(2) {
-    opacity: 0;
-    left: -60px;
+.drawer-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  color: var(--text);
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.2s ease;
 }
 
-.hamburger-btn.active span:nth-child(3) {
-    top: 9px;
-    transform: rotate(-135deg);
-    background: #3795BD;
+.drawer-link:hover,
+.drawer-link.active {
+  background: rgba(139, 92, 246, 0.14);
+  color: #fff;
 }
 
-/* 5. Mobile Menu Overlay */
-.mobile-menu {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100vh;
-    background: linear-gradient(180deg, #3A1078 0%, #2F58CD 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1001;
+.drawer-idx {
+  font-size: 0.72rem;
+  color: var(--violet-2);
 }
 
-.mobile-link {
-    font-size: 1.5rem;
-    color: #fff;
-    text-decoration: none;
-    font-weight: bold;
-    text-transform: uppercase;
-    display: inline-block;
-    transition: all 0.3s;
+.drawer-enter-active,
+.drawer-leave-active {
+  transition: all 0.3s var(--ease);
 }
 
-.mobile-link:hover {
-    color: #3795BD;
-    transform: scale(1.1);
-    text-shadow: 0 0 20px rgba(55, 149, 189, 0.8);
-}
-
-/* 6. Vue Transitions */
-/* Slide Fade untuk Mobile Menu */
-.slide-fade-enter-active,
-.slide-fade-leave-active {
-    transition: all 0.4s ease;
-}
-
-.slide-fade-enter-from,
-.slide-fade-leave-to {
-    opacity: 0;
-    transform: translateY(-20px);
+.drawer-enter-from,
+.drawer-leave-to {
+  opacity: 0;
+  transform: translateY(-10px);
 }
 </style>

@@ -1,21 +1,28 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Main from '@/pages/Main.vue'
-import ProjectDetail from '@/pages/ProjectDetail.vue'
-import AdminLogin from '@/pages/Admin/AdminLogin.vue'
-import AdminDashboard from '@/pages/Admin/AdminDashboard.vue'
-import AdminProjectForm from '@/pages/Admin/AdminProjectForm.vue'
-import AdminSkillForm from '@/pages/Admin/AdminSkillForm.vue'
-import AdminCertificationForm from '@/pages/Admin/AdminCertificationForm.vue'
 import { supabase } from '../supabase'
+
+const ProjectDetail = () => import('@/pages/ProjectDetail.vue')
+const AdminLogin = () => import('@/pages/Admin/AdminLogin.vue')
+const AdminDashboard = () => import('@/pages/Admin/AdminDashboard.vue')
+const AdminProjectForm = () => import('@/pages/Admin/AdminProjectForm.vue')
+const AdminSkillForm = () => import('@/pages/Admin/AdminSkillForm.vue')
+const AdminCertificationForm = () => import('@/pages/Admin/AdminCertificationForm.vue')
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
     scrollBehavior(to, from, savedPosition) {
         if (savedPosition) {
             return savedPosition
-        } else {
-            return { top: 0 }
         }
+        if (to.hash) {
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    resolve({ el: to.hash, behavior: 'smooth' })
+                }, 180)
+            })
+        }
+        return { top: 0 }
     },
     routes: [
         {

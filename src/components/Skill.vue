@@ -1,232 +1,392 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted } from 'vue'
 import { supabase } from '../supabase'
 
-const showSkills = ref(false);
-const isLoading = ref(false);
+const isLoading = ref(false)
+const skills = ref([])
 
-// Data Skills
-const skills = ref([]);
+// Numbered Service Cards (Inspired by Reference Image 1 "WHAT I DO" 01-04 + Multi-Color Accents)
+const specialties = [
+  {
+    num: '01',
+    title: 'Fullstack Web',
+    subtitle: 'Clean, scalable web applications built with modern frameworks and responsive UX.',
+    icon: 'bi-code-slash',
+    theme: 'theme-violet'
+  },
+  {
+    num: '02',
+    title: 'Android Development',
+    subtitle: 'Intuitive mobile applications engineered for smooth performance and reliability.',
+    icon: 'bi-phone',
+    theme: 'theme-emerald'
+  },
+  {
+    num: '03',
+    title: 'AI Engineering',
+    subtitle: 'Smart automation, machine learning models, and intelligent AI integrations.',
+    icon: 'bi-cpu',
+    theme: 'theme-cyan'
+  },
+  {
+    num: '04',
+    title: 'Digital Business',
+    subtitle: 'Product-focused execution combining user value, UI clarity, and business impact.',
+    icon: 'bi-graph-up-arrow',
+    theme: 'theme-coral'
+  }
+]
+
+const processSteps = [
+  { title: 'Discover', copy: 'Understanding goals, audience and requirements.' },
+  { title: 'Design', copy: 'Wireframes and visuals that communicate clearly.' },
+  { title: 'Develop', copy: 'Clean, responsive and scalable implementation.' },
+  { title: 'Deploy', copy: 'Testing, optimizing and launching with care.' }
+]
+
 onMounted(async () => {
-    try {
-        isLoading.value = true
-        const { data, error } = await supabase
-            .from('skills')
-            .select('*')
-
-        if (error) throw error
-        setTimeout(() => {
-            showSkills.value = true
-        }, 100);
-        skills.value = data
-    } catch (error) {
-        console.error("Gagal mengambil data skills:", error.message)
-    } finally {
-        isLoading.value = false
-    }
-});
+  try {
+    isLoading.value = true
+    const { data, error } = await supabase.from('skills').select('*')
+    if (error) throw error
+    skills.value = data || []
+  } catch (error) {
+    console.error('Gagal mengambil data skills:', error.message)
+  } finally {
+    isLoading.value = false
+  }
+})
 </script>
 
 <template>
-    <section id="skills" class="skills-wrapper py-5">
-        <div class="container">
-
-            <div class="row mb-5 text-center">
-                <div class="col-12" data-aos="fade-down">
-                    <h2 class="section-title fw-bold text-white">Skills</h2>
-                    <div class="divider mx-auto"></div>
-                </div>
-            </div>
-
-            <div v-if="isLoading" class="row justify-content-center g-4">
-                <div v-for="n in 8" :key="'skeleton-skill-'+n" class="col-6 col-md-4 col-lg-3">
-                    <div class="skill-card skeleton-pulse d-flex flex-column align-items-center justify-content-center p-4 h-100">
-                        <div class="icon-box mb-3 skeleton-circle"></div>
-                        <div class="skeleton-text"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div v-else class="row justify-content-center g-4">
-                <TransitionGroup name="staggered-fade" appear>
-                    <div v-for="(skill, index) in skills" :key="skill.name" v-show="showSkills"
-                        class="col-6 col-md-4 col-lg-3" data-aos="fade-up">
-                        <div class="skill-card d-flex flex-column align-items-center justify-content-center p-4 h-100">
-                            <div class="icon-box mb-3">
-                                <img :src="skill.logo" :alt="skill.name" class="skill-logo">
-                            </div>
-                            <h5 class="skill-name text-white m-0">{{ skill.name }}</h5>
-                        </div>
-                    </div>
-                </TransitionGroup>
-            </div>
-
+  <section id="skills" class="section-pad">
+    <div class="container">
+      <!-- WHAT I DO -->
+      <div class="row g-4 g-xl-5 mb-5">
+        <div class="col-lg-3" data-aos="fade-up">
+          <div class="wid-head">
+            <span class="eyebrow mb-3">Services</span>
+            <h2 class="section-title">
+              What<br /><span class="text-neon">I Do</span> <span class="sparkle"></span>
+            </h2>
+            <p class="section-lead mt-4 mb-0">
+              I design, build and ship modern software that is fast, responsive and user-focused.
+            </p>
+          </div>
         </div>
-    </section>
+
+        <div class="col-lg-9">
+          <div class="row g-3">
+            <div
+              v-for="(item, idx) in specialties"
+              :key="item.title"
+              class="col-sm-6 col-xl-3"
+              data-aos="fade-up"
+              :data-aos-delay="idx * 80"
+            >
+              <article class="glass-card glow-border is-interactive service-card h-100">
+                <div class="service-icon">
+                  <i class="bi" :class="item.icon"></i>
+                </div>
+                <h3 class="service-name">{{ item.title }}</h3>
+                <p class="service-copy">{{ item.subtitle }}</p>
+                <span class="service-num font-mono-tech">{{ item.num }}</span>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <!-- TOOLKIT -->
+        <div class="col-lg-7" data-aos="fade-up">
+          <div class="glass-card panel h-100">
+            <div class="panel-head">
+              <h3 class="panel-title font-display">My <span class="text-neon">Toolkit</span></h3>
+              <span class="panel-count font-mono-tech">{{ skills.length || '—' }} tools</span>
+            </div>
+
+            <div v-if="isLoading" class="tool-grid">
+              <div v-for="n in 12" :key="'sk-' + n" class="tool-item">
+                <div class="skeleton tool-sk-icon"></div>
+                <div class="skeleton tool-sk-text"></div>
+              </div>
+            </div>
+
+            <div v-else class="tool-grid">
+              <div
+                v-for="skill in skills"
+                :key="skill.id || skill.name"
+                class="tool-item"
+                :title="skill.name"
+              >
+                <div class="tool-logo">
+                  <img :src="skill.logo" :alt="skill.name" loading="lazy" />
+                </div>
+                <span class="tool-name">{{ skill.name }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- WORK PROCESS -->
+        <div class="col-lg-5" data-aos="fade-up" data-aos-delay="100">
+          <div class="glass-card panel h-100">
+            <div class="panel-head">
+              <h3 class="panel-title font-display">Work <span class="text-neon">Process</span></h3>
+              <i class="bi bi-diagram-3 panel-ico"></i>
+            </div>
+
+            <ol class="process">
+              <li v-for="(step, i) in processSteps" :key="step.title" class="process-step">
+                <span class="process-dot font-mono-tech">0{{ i + 1 }}</span>
+                <div>
+                  <h4 class="process-title">{{ step.title }}</h4>
+                  <p class="process-copy">{{ step.copy }}</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 </template>
 
 <style scoped>
-/* 1. Background Gradient */
-.skills-wrapper {
-    width: 100%;
-    position: relative;
-    background: linear-gradient(to bottom, #3A1078 0%, #2F58CD 100%);
-    overflow: hidden;
+.wid-head {
+  position: sticky;
+  top: 110px;
 }
 
-/* 2. Judul Futuristik */
-.section-title {
-    font-size: 2.5rem;
-    text-transform: uppercase;
-    letter-spacing: 3px;
-    text-shadow: 0 0 10px rgba(55, 149, 189, 0.5);
+.service-card {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 22px 22px;
+  min-height: 270px;
 }
 
-.divider {
-    height: 3px;
-    width: 80px;
-    background: #fff;
-    box-shadow: 0 0 10px #fff;
-    border-radius: 50px;
+.service-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  color: var(--lilac);
+  background: rgba(139, 92, 246, 0.12);
+  border: 1px solid rgba(167, 139, 250, 0.25);
+  margin-bottom: 26px;
+  transition: all 0.35s var(--ease);
 }
 
-/* 3. Kartu Skill Glassmorphism */
-.skill-card {
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 15px;
-    cursor: pointer;
-    transition: all 0.4s ease;
-    position: relative;
-    overflow: hidden;
-    /* Penting: Untuk menjaga konten tetap di tengah */
-    min-height: 160px;
+.service-card:hover .service-icon {
+  color: #fff;
+  background: var(--grad-violet);
+  box-shadow: 0 0 26px -4px rgba(139, 92, 246, 0.9);
 }
 
-.skill-card:hover {
-    transform: translateY(-10px) scale(1.02);
-    background: rgba(58, 16, 120, 0.4);
-    border-color: #3795BD;
-    box-shadow: 0 0 25px rgba(55, 149, 189, 0.4), inset 0 0 10px rgba(55, 149, 189, 0.2);
+.service-name {
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+  margin-bottom: 10px;
 }
 
-/* --- 4. PERBAIKAN ICON/IMAGE STYLING --- */
-
-.icon-box {
-    /* Wadah tetap (fixed container) untuk menjaga alignment */
-    height: 70px;
-    width: 70px;
-    display: flex;
-    align-items: center;
-    /* Vertikal Center */
-    justify-content: center;
-    /* Horizontal Center */
-    position: relative;
-    transition: transform 0.3s ease;
+.service-copy {
+  font-size: 0.86rem;
+  line-height: 1.65;
+  color: var(--text-2);
+  margin-bottom: 20px;
 }
 
-.skill-logo {
-    /* Ukuran gambar */
-    max-width: 100%;
-    max-height: 100%;
-    width: auto;
-    height: auto;
-
-    /* Agar gambar tidak gepeng */
-    object-fit: contain;
-
-    /* Filter awal (sedikit grayscale atau normal + shadow halus) */
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+.service-num {
+  margin-top: auto;
+  font-size: 0.78rem;
+  color: var(--text-3);
 }
 
-/* Efek saat Card di Hover */
-.skill-card:hover .icon-box {
-    transform: scale(1.1);
-    /* Wadah sedikit membesar */
+/* Panels ------------------------------------------------------------ */
+.panel {
+  padding: 30px;
 }
 
-.skill-card:hover .skill-logo {
-    /* Efek Glow Cyan sesuai tema */
-    filter: drop-shadow(0 0 8px #3795BD) brightness(1.1);
-    transform: scale(1.1);
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 26px;
 }
 
-.skill-name {
-    font-weight: 500;
-    letter-spacing: 1px;
-    font-size: 1.1rem;
-    position: relative;
-    z-index: 2;
+.panel-title {
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1;
+  margin: 0;
+  color: var(--text);
 }
 
-/* 5. Animasi Staggered */
-.staggered-fade-enter-from {
-    opacity: 0;
-    transform: translateY(50px) scale(0.8);
+.panel-count {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
 }
 
-.staggered-fade-enter-to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+.panel-ico {
+  font-size: 1.3rem;
+  color: var(--violet-2);
 }
 
-.staggered-fade-enter-active {
-    transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
 }
 
-.cyber-spinner {
-    width: 3rem;
-    height: 3rem;
-    color: #3795BD;
-    /* Warna biru sesuai tema */
-    border-width: 0.25em;
-    filter: drop-shadow(0 0 5px #3795BD);
-    /* Efek glow */
+.tool-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 8px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid transparent;
+  transition: all 0.3s var(--ease);
 }
 
-.tracking-wider {
-    letter-spacing: 2px;
+.tool-item:hover {
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(167, 139, 250, 0.3);
+  transform: translateY(-3px);
 }
 
-/* Responsiveness untuk Layar Kecil (Mobile) */
-@media (max-width: 576px) {
-    .skill-card {
-        min-height: 140px;
-        padding: 1.5rem !important;
-    }
-
-    .icon-box {
-        height: 50px;
-        width: 50px;
-    }
-
-    .skill-name {
-        font-size: 0.9rem;
-    }
+.tool-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.92);
 }
 
-/* Skeleton Loader */
-.skeleton-circle {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 50%;
-    width: 60px;
-    height: 60px;
+.tool-logo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
-.skeleton-text {
-    height: 16px;
-    width: 70%;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
+
+.tool-name {
+  max-width: 100%;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-2);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.skeleton-pulse {
-    animation: skeleton-pulse 1.5s ease-in-out infinite;
+
+.tool-sk-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
 }
-@keyframes skeleton-pulse {
-    0% { opacity: 0.6; }
-    50% { opacity: 1; }
-    100% { opacity: 0.6; }
+
+.tool-sk-text {
+  width: 70%;
+  height: 10px;
+}
+
+/* Process timeline ---------------------------------------------------- */
+.process {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.process::before {
+  content: '';
+  position: absolute;
+  left: 21px;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  background: linear-gradient(180deg, var(--violet-2), rgba(167, 139, 250, 0.05));
+}
+
+.process-step {
+  position: relative;
+  display: flex;
+  gap: 20px;
+  padding-bottom: 24px;
+}
+
+.process-step:last-child {
+  padding-bottom: 0;
+}
+
+.process-dot {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--lilac);
+  background: var(--bg-3);
+  border: 1px solid rgba(167, 139, 250, 0.4);
+  box-shadow: 0 0 18px -6px rgba(139, 92, 246, 0.9);
+}
+
+.process-title {
+  font-family: var(--font-head);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+  margin: 4px 0 4px;
+}
+
+.process-copy {
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--text-2);
+  margin: 0;
+}
+
+@media (max-width: 991px) {
+  .wid-head {
+    position: static;
+  }
+
+  .service-card {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 575px) {
+  .panel {
+    padding: 22px;
+  }
+
+  .tool-grid {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  }
 }
 </style>
