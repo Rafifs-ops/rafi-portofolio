@@ -186,7 +186,7 @@ onMounted(async () => {
 <style scoped>
 .hero {
   position: relative;
-  padding: 120px 0 70px;
+  padding: 36px 0 70px;
   overflow: hidden;
 }
 
@@ -463,7 +463,7 @@ onMounted(async () => {
 
 @media (max-width: 991px) {
   .hero {
-    padding-top: 104px;
+    padding-top: 28px;
   }
 
   .hero-row {
