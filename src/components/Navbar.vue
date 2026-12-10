@@ -183,6 +183,25 @@ onUnmounted(() => {
   flex: 1;
 }
 
+/* Below desktop the bar only holds the menu button: drop the empty glass
+   pill and let the button float on its own. */
+@media (max-width: 991.98px) {
+  .nav-wrap.is-scrolled .nav-bar {
+    background: transparent;
+    border-color: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .nav-wrap.is-scrolled .burger {
+    background: rgba(12, 10, 23, 0.78);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.85), 0 0 24px -10px rgba(139, 92, 246, 0.6);
+  }
+}
+
 .nav-links {
   align-items: center;
   gap: 4px;

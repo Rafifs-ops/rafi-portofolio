@@ -186,8 +186,17 @@ onMounted(async () => {
 <style scoped>
 .hero {
   position: relative;
-  padding: 36px 0 70px;
+  /* Full-screen hero with its content vertically centered */
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 64px 0;
   overflow: hidden;
+}
+
+.hero > .container {
+  width: 100%;
 }
 
 .hero-rail {
@@ -198,7 +207,7 @@ onMounted(async () => {
 }
 
 .hero-row {
-  min-height: min(76vh, 720px);
+  min-height: min(64vh, 620px);
 }
 
 /* Mega type ------------------------------------------------------------- */
@@ -421,7 +430,7 @@ onMounted(async () => {
 .stats-strip {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  margin-top: 56px;
+  margin-top: 40px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
@@ -463,7 +472,7 @@ onMounted(async () => {
 
 @media (max-width: 991px) {
   .hero {
-    padding-top: 28px;
+    padding: 56px 0;
   }
 
   .hero-row {
@@ -489,10 +498,18 @@ onMounted(async () => {
   }
 }
 
-@media (max-width: 575px) {
-  .mega-script {
-    right: 0;
+@media (max-width: 991px) {
+  /* Single column: anchor "Portfolio" to the name, not the full-width column */
+  .hero-mega {
+    width: fit-content;
   }
+
+  .mega-script {
+    right: -1.4em;
+  }
+}
+
+@media (max-width: 575px) {
 
   .stat-item {
     padding: 20px 14px;

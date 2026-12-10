@@ -1,10 +1,32 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { supabase } from '../supabase'
 
 const isLoading = ref(false)
 const certificates = ref([])
 const selectedCertificate = ref(null)
+
+// On phones, show a short preview first so the section doesn't become endless.
+const MOBILE_LIMIT = 6
+const mobileQuery = window.matchMedia('(max-width: 767.98px)')
+const isMobile = ref(mobileQuery.matches)
+const showAll = ref(false)
+const onMediaChange = (e) => { isMobile.value = e.matches }
+
+const visibleCertificates = computed(() =>
+  isMobile.value && !showAll.value
+    ? certificates.value.slice(0, MOBILE_LIMIT)
+    : certificates.value
+)
+const hasMore = computed(() => isMobile.value && certificates.value.length > MOBILE_LIMIT)
+
+const toggleShowAll = () => {
+  const collapsing = showAll.value
+  showAll.value = !showAll.value
+  if (collapsing) {
+    document.getElementById('certificates')?.scrollIntoView({ behavior: 'smooth' })
+  }
+}
 
 const openModal = (cert) => {
   selectedCertificate.value = cert
@@ -24,6 +46,7 @@ const handleKeydown = (e) => {
 
 onMounted(async () => {
   window.addEventListener('keydown', handleKeydown)
+  mobileQuery.addEventListener('change', onMediaChange)
   try {
     isLoading.value = true
     const { data, error } = await supabase.from('certifications').select('*')
@@ -38,6 +61,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
+  mobileQuery.removeEventListener('change', onMediaChange)
   document.body.style.overflow = ''
 })
 </script>
@@ -54,8 +78,8 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <div v-if="isLoading" class="row g-4">
-        <div v-for="n in 3" :key="'sk-c-' + n" class="col-md-6 col-lg-4">
+      <div v-if="isLoading" class="row g-3 g-md-4">
+        <div v-for="n in 3" :key="'sk-c-' + n" class="col-6 col-lg-4">
           <div class="glass-card cert-card">
             <div class="skeleton cert-media"></div>
             <div class="skeleton mt-3" style="height: 14px; width: 70%"></div>
@@ -63,11 +87,11 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <div v-else class="row g-4">
+      <div v-else class="row g-3 g-md-4">
         <div
-          v-for="(cert, index) in certificates"
+          v-for="(cert, index) in visibleCertificates"
           :key="cert.id"
-          class="col-md-6 col-lg-4"
+          class="col-6 col-lg-4"
           data-aos="fade-up"
           :data-aos-delay="(index % 3) * 80"
         >
@@ -82,6 +106,15 @@ onUnmounted(() => {
             </div>
           </button>
         </div>
+      </div>
+
+      <div v-if="!isLoading && hasMore" class="cert-more">
+        <button type="button" class="btn-ghost" @click="toggleShowAll">
+          <template v-if="showAll">Show less <i class="bi bi-chevron-up"></i></template>
+          <template v-else>
+            Show all {{ certificates.length }} certificates <i class="bi bi-chevron-down"></i>
+          </template>
+        </button>
       </div>
 
       <Teleport to="body">
@@ -186,6 +219,47 @@ onUnmounted(() => {
   font-weight: 600;
   line-height: 1.45;
   color: var(--text);
+}
+
+.cert-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+@media (max-width: 767.98px) {
+  .cert-card {
+    padding: 8px;
+  }
+
+  .cert-media {
+    border-radius: 10px;
+  }
+
+  .cert-foot {
+    gap: 6px;
+    padding: 10px 2px 2px;
+  }
+
+  .cert-badge {
+    font-size: 0.85rem;
+  }
+
+  .cert-name {
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+
+  /* No hover on touch screens: keep the zoom hint visible */
+  .cert-zoom {
+    top: 6px;
+    right: 6px;
+    width: 26px;
+    height: 26px;
+    font-size: 0.65rem;
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 /* Lightbox */
