@@ -90,7 +90,7 @@ onMounted(async () => {
 
               <div class="hero-sub">
                 <p class="hero-lead">
-                  I design &amp; code digital experiences that inspire — a
+                  I design &amp; code digital experiences that inspire, a
                   <strong>Digital Business</strong> student at State University of Jakarta
                   building <span class="hl">Fullstack Web</span>, <span class="hl">Android</span> and
                   <span class="hl">AI</span> products.
@@ -109,16 +109,8 @@ onMounted(async () => {
 
                 <div class="hero-meta">
                   <div class="d-flex gap-2">
-                    <a
-                      v-for="social in socialLinks"
-                      :key="social.name"
-                      :href="social.url"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="icon-btn"
-                      :aria-label="social.name"
-                      :title="social.name"
-                    >
+                    <a v-for="social in socialLinks" :key="social.name" :href="social.url" target="_blank"
+                      rel="noopener noreferrer" class="icon-btn" :aria-label="social.name" :title="social.name">
                       <img :src="social.icon" :alt="social.name" />
                     </a>
                   </div>
@@ -140,15 +132,12 @@ onMounted(async () => {
                       <stop offset="100%" stop-color="#d946ef" stop-opacity="0.1" />
                     </linearGradient>
                   </defs>
-                  <ellipse cx="200" cy="200" rx="196" ry="92" fill="none" stroke="url(#orbitGrad)" stroke-width="1.4" transform="rotate(-24 200 200)" />
+                  <ellipse cx="200" cy="200" rx="196" ry="92" fill="none" stroke="url(#orbitGrad)" stroke-width="1.4"
+                    transform="rotate(-24 200 200)" />
                 </svg>
 
-                <img
-                  src="/fotorafi-removebg-preview.png"
-                  alt="Rafi Febrian Suprapto"
-                  class="stage-portrait"
-                  fetchpriority="high"
-                />
+                <img src="/fotorafi-removebg-preview.png" alt="Rafi Febrian Suprapto" class="stage-portrait"
+                  fetchpriority="high" />
 
                 <span class="stage-star star-a sparkle" aria-hidden="true"></span>
                 <span class="stage-star star-b sparkle" aria-hidden="true"></span>
@@ -195,7 +184,7 @@ onMounted(async () => {
   overflow: hidden;
 }
 
-.hero > .container {
+.hero>.container {
   width: 100%;
 }
 
@@ -418,12 +407,24 @@ onMounted(async () => {
   color: #e4e1f5;
 }
 
-.code-card .k { color: #c084fc; }
-.code-card .s { color: #f0abfc; }
+.code-card .k {
+  color: #c084fc;
+}
+
+.code-card .s {
+  color: #f0abfc;
+}
 
 @keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
 }
 
 /* Stats -------------------------------------------------------------- */
@@ -499,6 +500,7 @@ onMounted(async () => {
 }
 
 @media (max-width: 991px) {
+
   /* Single column: anchor "Portfolio" to the name, not the full-width column */
   .hero-mega {
     width: fit-content;

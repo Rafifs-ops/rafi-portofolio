@@ -24,7 +24,7 @@ const specialties = [
   {
     num: '03',
     title: 'AI Engineering',
-    subtitle: 'Smart automation, machine learning models, and intelligent AI integrations.',
+    subtitle: 'Integrate the AI ​​agent concept into an application and designing the RAG structure',
     icon: 'bi-cpu',
     theme: 'theme-cyan'
   },
@@ -77,13 +77,8 @@ onMounted(async () => {
 
         <div class="col-lg-9">
           <div class="row g-3">
-            <div
-              v-for="(item, idx) in specialties"
-              :key="item.title"
-              class="col-sm-6 col-xl-3"
-              data-aos="fade-up"
-              :data-aos-delay="idx * 80"
-            >
+            <div v-for="(item, idx) in specialties" :key="item.title" class="col-sm-6 col-xl-3" data-aos="fade-up"
+              :data-aos-delay="idx * 80">
               <article class="glass-card glow-border is-interactive service-card h-100">
                 <div class="service-icon">
                   <i class="bi" :class="item.icon"></i>
@@ -114,12 +109,7 @@ onMounted(async () => {
             </div>
 
             <div v-else class="tool-grid">
-              <div
-                v-for="skill in skills"
-                :key="skill.id || skill.name"
-                class="tool-item"
-                :title="skill.name"
-              >
+              <div v-for="skill in skills" :key="skill.id || skill.name" class="tool-item" :title="skill.name">
                 <div class="tool-logo">
                   <img :src="skill.logo" :alt="skill.name" loading="lazy" />
                 </div>
