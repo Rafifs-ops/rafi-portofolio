@@ -2,8 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { supabase } from '../../supabase'
-import { QuillEditor } from '@vueup/vue-quill'
-import '@vueup/vue-quill/dist/vue-quill.snow.css' // Style untuk editor
+import MarkdownEditor from '@/components/MarkdownEditor.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -13,7 +12,7 @@ const isEditing = ref(false)
 const form = ref({
     title: '',
     caption: '',
-    description: '', // Ini akan menyimpan tag HTML dari WYSIWYG
+    description: '', // Teks Markdown
     thumb_img: '',
     link_web: '',
     link_yt: '',
@@ -62,6 +61,19 @@ onMounted(async () => {
     }
 })
 
+// Upload gambar ke Supabase Storage (dipakai thumbnail dan gambar di dalam deskripsi)
+async function uploadImage(image) {
+    const fileExt = image.name.split('.').pop()
+    const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 15)}.${fileExt}`
+    const filePath = `projects_img/${fileName}`
+    const bucket = supabase.storage.from('rafis-portfolio-assets')
+
+    const { error } = await bucket.upload(filePath, image)
+    if (error) throw error
+
+    return bucket.getPublicUrl(filePath).data.publicUrl
+}
+
 async function saveProject() {
     isUploading.value = true
 
@@ -71,51 +83,44 @@ async function saveProject() {
     let thumbUrl = form.value.thumb_img
 
     if (file.value) {
-        const fileExt = file.value.name.split('.').pop()
-        const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 15)}.${fileExt}`
-        const filePath = `projects_img/${fileName}`
-
-        const { error: uploadError } = await supabase.storage
-            .from("rafis-portfolio-assets")
-            .upload(filePath, file.value)
-
-        if (uploadError) {
+        try {
+            thumbUrl = await uploadImage(file.value)
+        } catch (uploadError) {
             console.error('Upload error:', uploadError)
             alert('Gagal mengupload thumbnail: ' + uploadError.message)
             isUploading.value = false
             return
         }
-
-        const { data: urlData } = supabase.storage
-            .from("rafis-portfolio-assets")
-            .getPublicUrl(filePath)
-
-        thumbUrl = urlData.publicUrl
     }
 
     const projectData = {
         title: form.value.title,
         caption: form.value.caption,
-        description: form.value.description, // HTML string murni
+        description: form.value.description, // Markdown
         thumb_img: thumbUrl,
         link_web: form.value.link_web,
         link_yt: form.value.link_yt,
         tech_stack: techStackArray
     }
 
-    if (isEditing.value) {
-        await supabase.from('projects').update(projectData).eq('id', route.params.id)
-    } else {
-        await supabase.from('projects').insert([projectData])
-    }
+    const { error } = isEditing.value
+        ? await supabase.from('projects').update(projectData).eq('id', route.params.id)
+        : await supabase.from('projects').insert([projectData])
 
     isUploading.value = false
+
+    // Tetap di halaman ini kalau gagal, supaya tulisan tidak hilang
+    if (error) {
+        alert('Gagal menyimpan proyek: ' + error.message)
+        return
+    }
+
     router.push('/admin/dashboard') // Kembali ke daftar proyek
 }
 </script>
 
 <template>
-    <div class="container py-4" style="max-width: 800px;">
+    <div class="container py-4" style="max-width: 1100px;">
         <h1 class="fs-2 fw-bold mb-4">{{ isEditing ? 'Edit Proyek' : 'Tambah Proyek Baru' }}</h1>
 
         <form @submit.prevent="saveProject">
@@ -145,11 +150,8 @@ async function saveProject() {
             </div>
 
             <div class="mb-3">
-                <label class="form-label fw-semibold">Deskripsi Lengkap (Rich Text)</label>
-                <div class="bg-white border rounded">
-                    <QuillEditor v-model:content="form.description" contentType="html" theme="snow"
-                        style="min-height: 300px;" />
-                </div>
+                <label class="form-label fw-semibold">Deskripsi Lengkap (Markdown)</label>
+                <MarkdownEditor v-model="form.description" :upload-image="uploadImage" />
             </div>
 
             <div class="mb-3">

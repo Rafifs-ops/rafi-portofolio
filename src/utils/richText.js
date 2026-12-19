@@ -1,19 +1,33 @@
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
+
 /**
- * Turns the raw HTML saved by the Quill 2 editor (admin panel) into clean,
- * semantic markup for the dark project-detail page.
+ * Turns a project description into clean, semantic markup for the dark
+ * project-detail page (and the live preview in the admin editor).
  *
- * What it fixes:
- *  - Inline colors pasted from other sites (white backgrounds / black text)
- *    that would be unreadable on a dark theme.
- *  - Runs of empty <p><br></p> used as spacers (spacing is handled by CSS).
- *  - Quill 2's list format (<ol><li data-list="bullet">) -> real <ul>/<ol>.
- *  - Quill code blocks -> a terminal-style window.
- *  - Heading levels: the page title is the only <h1>, so content headings are
- *    shifted down one level, and each one gets an id for the table of contents.
+ * Descriptions are written in Markdown (GFM). Rows saved by the old Quill
+ * editor still contain HTML; those are detected and cleaned up too, so nothing
+ * breaks before they are migrated.
  *
- * It also detects the common "**Label:** description" bullet pattern and marks
- * those lists so they render as a grid of feature cards.
+ * On top of plain Markdown it adds:
+ *  - Section numbering, heading ids and a table of contents. The page title is
+ *    the only <h1>, so the highest content heading always becomes an <h2>.
+ *  - "- **Label:** description" lists -> grid of feature cards.
+ *  - Fenced code blocks -> a terminal-style window with the language name.
+ *  - "> [!NOTE]" style callouts and "- [x]" checklists.
  */
+
+const LEGACY_HTML = /^\s*<(p|h[1-6]|ol|ul|div|blockquote|pre|iframe)[\s>]/i
+
+const EMBED_HOSTS = /^https:\/\/(www\.)?(youtube\.com|youtube-nocookie\.com|player\.vimeo\.com)\//
+
+const CALLOUTS = {
+  note: ['Catatan', 'bi-info-circle'],
+  tip: ['Tips', 'bi-lightbulb'],
+  important: ['Penting', 'bi-exclamation-circle'],
+  warning: ['Perhatian', 'bi-exclamation-triangle'],
+  caution: ['Awas', 'bi-exclamation-octagon']
+}
 
 const STRIPPED_STYLES = [
   'color',
@@ -113,6 +127,40 @@ function convertQuillLists(doc, root) {
   })
 }
 
+/** GFM task lists: <li><input type="checkbox"> -> styled checklist. */
+function convertTaskLists(root) {
+  root.querySelectorAll('li input[type="checkbox"]').forEach((input) => {
+    const li = input.closest('li')
+    li.parentElement.classList.add('checklist')
+    if (input.hasAttribute('checked')) li.classList.add('is-checked')
+    input.remove()
+  })
+}
+
+/** GitHub-style callouts: a blockquote starting with [!NOTE], [!TIP], ... */
+function convertCallouts(doc, root) {
+  root.querySelectorAll('blockquote').forEach((quote) => {
+    const first = quote.querySelector('p')
+    const match = first?.innerHTML.match(/^\s*\[!(\w+)\]\s*(?:<br\s*\/?>)?\s*/)
+    const type = match?.[1].toLowerCase()
+    if (!type || !Object.hasOwn(CALLOUTS, type)) return
+
+    first.innerHTML = first.innerHTML.slice(match[0].length)
+    if (isBlank(first)) first.remove()
+
+    const [label, iconName] = CALLOUTS[type]
+    const title = doc.createElement('div')
+    title.className = 'callout-title'
+    const icon = doc.createElement('i')
+    icon.className = `bi ${iconName}`
+    title.append(icon, label)
+
+    const box = renameElement(doc, quote, 'div')
+    box.className = `callout callout-${type}`
+    box.prepend(title)
+  })
+}
+
 function buildFeatureGrids(doc, root) {
   root.querySelectorAll('ul:not(.checklist)').forEach((ul) => {
     const items = Array.from(ul.children)
@@ -182,7 +230,8 @@ function convertCodeBlocks(doc, root) {
 
   root.querySelectorAll('pre').forEach((pre) => {
     if (pre.closest('.code-window')) return
-    pre.replaceWith(makeWindow(pre.textContent, null))
+    const language = pre.querySelector('code')?.className.match(/language-(\S+)/)?.[1]
+    pre.replaceWith(makeWindow(pre.textContent.replace(/\n$/, ''), language))
   })
 }
 
@@ -191,11 +240,14 @@ function processHeadings(doc, root) {
   const used = new Set()
   let sectionIndex = 0
 
-  // Shift levels down (h1 -> h2, ...) so the page title stays the only h1.
-  Array.from(root.querySelectorAll('h1, h2, h3, h4, h5')).forEach((h) => {
-    const level = Number(h.tagName[1])
-    renameElement(doc, h, `h${level + 1}`)
-  })
+  // Shift levels so the highest heading used becomes h2 (the page title is the h1).
+  const headings = Array.from(root.querySelectorAll('h1, h2, h3, h4, h5, h6'))
+  const shift = 2 - Math.min(...headings.map((h) => Number(h.tagName[1])))
+  if (headings.length && shift) {
+    headings.forEach((h) => {
+      renameElement(doc, h, `h${Math.min(6, Number(h.tagName[1]) + shift)}`)
+    })
+  }
 
   root.querySelectorAll('h2, h3, h4').forEach((h) => {
     // Headings that are entirely bold don't need the extra <strong>.
@@ -274,18 +326,30 @@ function wrapEmbeds(doc, root) {
   })
 }
 
+/** Markdown (or legacy Quill HTML) -> sanitized HTML string. */
+function toSafeHtml(raw) {
+  const html = LEGACY_HTML.test(raw) ? raw : marked.parse(raw, { gfm: true, breaks: false })
+  return DOMPurify.sanitize(html, {
+    ADD_TAGS: ['iframe'],
+    ADD_ATTR: ['allowfullscreen', 'frameborder'],
+    FORBID_TAGS: ['style', 'form']
+  })
+}
+
 /**
- * @param {string} raw Quill HTML
+ * @param {string} raw Markdown source (or HTML saved by the old editor)
  * @returns {{ html: string, toc: {id: string, text: string, level: number}[], words: number }}
  */
 export function formatRichText(raw) {
   if (!raw || typeof raw !== 'string') return { html: '', toc: [], words: 0 }
-  if (typeof DOMParser === 'undefined') return { html: raw, toc: [], words: 0 }
 
-  const doc = new DOMParser().parseFromString(raw, 'text/html')
+  const doc = new DOMParser().parseFromString(toSafeHtml(raw), 'text/html')
   const root = doc.body
 
   root.querySelectorAll('.ql-ui').forEach((el) => el.remove())
+  root.querySelectorAll('iframe').forEach((frame) => {
+    if (!EMBED_HOSTS.test(frame.getAttribute('src') || '')) frame.remove()
+  })
   cleanStyles(root)
   normalizeText(root)
   convertCodeBlocks(doc, root)
@@ -293,6 +357,8 @@ export function formatRichText(raw) {
     if (isBlank(el)) el.remove()
   })
   convertQuillLists(doc, root)
+  convertTaskLists(root)
+  convertCallouts(doc, root)
   buildFeatureGrids(doc, root)
   const toc = processHeadings(doc, root)
   decorateParagraphs(root)
