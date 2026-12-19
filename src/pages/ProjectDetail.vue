@@ -514,7 +514,7 @@ onUnmounted(() => {
 
 <style scoped>
 .detail-main {
-  padding: 112px 0 40px;
+  padding: 36px 0 40px;
 }
 
 .read-progress {
@@ -536,7 +536,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 48px;
+  margin-bottom: 28px;
 }
 
 .pill-btn {
@@ -1192,11 +1192,11 @@ onUnmounted(() => {
 
 @media (max-width: 767px) {
   .detail-main {
-    padding-top: 96px;
+    padding-top: 24px;
   }
 
   .topbar {
-    margin-bottom: 32px;
+    margin-bottom: 22px;
   }
 
   .article-card {

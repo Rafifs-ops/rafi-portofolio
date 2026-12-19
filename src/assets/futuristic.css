@@ -48,7 +48,7 @@ html {
 html.portfolio-theme {
   background: var(--bg);
   color-scheme: dark;
-  scrollbar-color: #4c3a86 var(--bg);
+  scrollbar-width: none; /* hidden, the page still scrolls */
 }
 
 html.portfolio-theme body {
@@ -66,17 +66,7 @@ html.portfolio-theme ::selection {
 }
 
 html.portfolio-theme::-webkit-scrollbar {
-  width: 9px;
-}
-
-html.portfolio-theme::-webkit-scrollbar-track {
-  background: var(--bg);
-}
-
-html.portfolio-theme::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #6d28d9, #a78bfa);
-  border-radius: 99px;
-  border: 2px solid var(--bg);
+  display: none;
 }
 
 /* --------------------------------------------------------------------------
