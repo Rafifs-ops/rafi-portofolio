@@ -7,6 +7,7 @@ const projects = ref([])
 const skills = ref([])
 const certifications = ref([])
 const messages = ref([])
+const deletingId = ref(null) // ID baris yang sedang dihapus
 
 const activeTab = ref('projects') // State untuk tab aktif (projects, skills, certifications, messages)
 const router = useRouter()
@@ -16,49 +17,65 @@ const selectedMessage = ref(null)
 
 async function fetchProjects() {
     const { data } = await supabase.from('projects').select('*').order('created_at', { ascending: false })
-    projects.value = data
+    projects.value = data || []
 }
 
 async function fetchSkills() {
     const { data } = await supabase.from('skills').select('*').order('created_at', { ascending: false })
-    skills.value = data
+    skills.value = data || []
 }
 
 async function fetchCertifications() {
     const { data } = await supabase.from('certifications').select('*').order('created_at', { ascending: false })
-    certifications.value = data
+    certifications.value = data || []
 }
 
 async function fetchMessages() {
     const { data } = await supabase.from('messages').select('*').order('created_at', { ascending: false })
-    messages.value = data
+    messages.value = data || []
+}
+
+// Supabase tidak mengembalikan error saat RLS memblokir delete (0 baris terhapus),
+// jadi baris yang terhapus diminta kembali lewat select() untuk memastikan hasilnya.
+async function deleteRow(table, id, label) {
+    if (deletingId.value !== null) return false
+    if (!confirm(`Yakin ingin menghapus ${label} ini?`)) return false
+
+    deletingId.value = id
+    try {
+        const { data, error } = await supabase.from(table).delete().eq('id', id).select('id')
+
+        if (error) {
+            alert(`Gagal menghapus ${label}: ${error.message}`)
+            return false
+        }
+        if (!data?.length) {
+            alert(`Gagal menghapus ${label}: data sudah tidak ada, atau akun ini tidak punya izin hapus. ` +
+                'Coba muat ulang halaman dan login kembali. Jika tetap gagal, jalankan ' +
+                'supabase/fix-delete-policies.sql di Supabase SQL Editor.')
+            return false
+        }
+        return true
+    } finally {
+        deletingId.value = null
+    }
 }
 
 async function deleteProject(id) {
-    if (confirm("Yakin ingin menghapus proyek ini?")) {
-        await supabase.from('projects').delete().eq('id', id)
-        fetchProjects() // Refresh data
-    }
+    if (await deleteRow('projects', id, 'proyek')) fetchProjects()
 }
 
 async function deleteSkill(id) {
-    if (confirm("Yakin ingin menghapus skill ini?")) {
-        await supabase.from('skills').delete().eq('id', id)
-        fetchSkills() // Refresh data
-    }
+    if (await deleteRow('skills', id, 'skill')) fetchSkills()
 }
 
 async function deleteCertification(id) {
-    if (confirm("Yakin ingin menghapus sertifikasi ini?")) {
-        await supabase.from('certifications').delete().eq('id', id)
-        fetchCertifications() // Refresh data
-    }
+    if (await deleteRow('certifications', id, 'sertifikasi')) fetchCertifications()
 }
 
 async function deleteMessage(id) {
-    if (confirm("Yakin ingin menghapus pesan ini?")) {
-        await supabase.from('messages').delete().eq('id', id)
-        fetchMessages() // Refresh data
+    if (await deleteRow('messages', id, 'pesan')) {
+        fetchMessages()
         closeMessageModal()
     }
 }
@@ -137,7 +154,7 @@ onMounted(() => {
                             <td class="p-3 text-center align-middle">
                                 <router-link :to="`/admin/projects/form/${project.id}`"
                                     class="text-primary text-decoration-none me-3">Edit</router-link>
-                                <button @click="deleteProject(project.id)"
+                                <button @click="deleteProject(project.id)" :disabled="deletingId !== null"
                                     class="btn btn-link text-danger text-decoration-none p-0">Hapus</button>
                             </td>
                         </tr>
@@ -175,7 +192,7 @@ onMounted(() => {
                             <td class="p-3 text-center align-middle">
                                 <router-link :to="`/admin/skills/form/${skill.id}`"
                                     class="text-primary text-decoration-none me-3">Edit</router-link>
-                                <button @click="deleteSkill(skill.id)"
+                                <button @click="deleteSkill(skill.id)" :disabled="deletingId !== null"
                                     class="btn btn-link text-danger text-decoration-none p-0">Hapus</button>
                             </td>
                         </tr>
@@ -214,7 +231,7 @@ onMounted(() => {
                             <td class="p-3 text-center align-middle">
                                 <router-link :to="`/admin/certifications/form/${cert.id}`"
                                     class="text-primary text-decoration-none me-3">Edit</router-link>
-                                <button @click="deleteCertification(cert.id)"
+                                <button @click="deleteCertification(cert.id)" :disabled="deletingId !== null"
                                     class="btn btn-link text-danger text-decoration-none p-0">Hapus</button>
                             </td>
                         </tr>
@@ -249,7 +266,7 @@ onMounted(() => {
                             </td>
                             <td class="p-3 align-middle">{{ msg.subject }}</td>
                             <td class="p-3 text-center align-middle">
-                                <button @click.stop="deleteMessage(msg.id)"
+                                <button @click.stop="deleteMessage(msg.id)" :disabled="deletingId !== null"
                                     class="btn btn-link text-danger text-decoration-none p-0">Hapus</button>
                             </td>
                         </tr>
@@ -299,7 +316,7 @@ onMounted(() => {
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-danger me-auto"
-                            @click="deleteMessage(selectedMessage.id)">Hapus Pesan</button>
+                            @click="deleteMessage(selectedMessage.id)" :disabled="deletingId !== null">Hapus Pesan</button>
                         <button type="button" class="btn btn-secondary" @click="closeMessageModal">Tutup</button>
                     </div>
                 </div>

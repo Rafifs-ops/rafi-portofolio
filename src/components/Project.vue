@@ -113,7 +113,6 @@ const formatIndex = (idx) => String(idx + 1).padStart(2, '0')
                 :alt="project.title"
                 loading="lazy"
               />
-              <span class="proj-num font-mono-tech">{{ formatIndex(index) }}</span>
               <span class="proj-view font-mono-tech">
                 View case study <i class="bi bi-arrow-up-right"></i>
               </span>
@@ -121,6 +120,7 @@ const formatIndex = (idx) => String(idx + 1).padStart(2, '0')
 
             <div class="proj-body">
               <div class="proj-text">
+                <span class="proj-num font-mono-tech">{{ formatIndex(index) }}</span>
                 <h3 class="proj-title">{{ project.title }}</h3>
                 <p class="proj-caption">{{ project.caption }}</p>
                 <div v-if="project.tech_stack?.length" class="proj-stack">
@@ -214,16 +214,19 @@ const formatIndex = (idx) => String(idx + 1).padStart(2, '0')
 
 .proj-media {
   position: relative;
-  aspect-ratio: 16 / 10;
+  /* Mengikuti rasio screenshot proyek (sekitar 1900x900) */
+  aspect-ratio: 2 / 1;
   overflow: hidden;
   border-bottom: 1px solid var(--line);
 }
 
+/* Gambar diberi jarak dari tepi kartu supaya keempat sudutnya tidak terpotong */
 .proj-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.7s var(--ease), filter 0.5s ease;
+  position: absolute;
+  inset: 12px;
+  width: calc(100% - 24px);
+  height: calc(100% - 24px);
+  object-fit: contain;
 }
 
 .proj-media::after {
@@ -235,19 +238,13 @@ const formatIndex = (idx) => String(idx + 1).padStart(2, '0')
   transition: opacity 0.4s ease;
 }
 
-.proj-card:hover .proj-media img {
-  transform: scale(1.06);
-}
-
 .proj-card:hover .proj-media::after {
   opacity: 1;
 }
 
 .proj-num {
-  position: absolute;
-  z-index: 2;
-  top: 14px;
-  left: 14px;
+  display: inline-block;
+  margin-bottom: 12px;
   padding: 4px 10px;
   border-radius: 8px;
   font-size: 0.72rem;
@@ -255,8 +252,6 @@ const formatIndex = (idx) => String(idx + 1).padStart(2, '0')
   color: var(--text);
   background: rgba(7, 6, 13, 0.7);
   border: 1px solid var(--line-2);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 .proj-view {
